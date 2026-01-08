@@ -3,94 +3,122 @@ import { useAuctionSocket } from "@/hooks/use-websocket";
 import { useTeams } from "@/hooks/use-auction-data";
 import { ShinyButton } from "@/components/ui/shiny-button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useLocation } from "wouter";
-import { LogOut, HandCoins, AlertTriangle } from "lucide-react";
+import { useState, useEffect } from "react";
+import { LogOut, HandCoins, AlertTriangle, Plus, Minus } from "lucide-react";
 import { LiveTimer } from "@/components/live-timer";
+
+const BID_INCREMENT = 500;
 
 export default function CaptainDashboard() {
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
   const { auctionState, sendBid, isConnected } = useAuctionSocket();
   const { data: teams } = useTeams();
+  const [bidAmount, setBidAmount] = useState(BID_INCREMENT);
 
   if (!user || user.role !== 'captain') {
     setLocation("/login");
     return null;
   }
 
-  // Current team data
   const myTeam = teams?.find(t => t.id === user.id);
   const activePlayer = auctionState?.activePlayer;
   const isMyBid = auctionState?.currentBidderId === user.id;
-  
-  // Bid Increment Logic
   const currentBid = auctionState?.currentBid || 0;
-  let nextBid = 0;
-  
-  if (currentBid < 2000000) nextBid = currentBid + 100000;       // < 20L : +1L
-  else if (currentBid < 5000000) nextBid = currentBid + 200000;  // < 50L : +2L
-  else nextBid = currentBid + 500000;                            // > 50L : +5L
+  const purse = myTeam?.purse || 0;
 
-  // First bid logic
-  if (activePlayer && currentBid === 0) {
-    nextBid = activePlayer.basePrice;
-  }
+  const minBid = activePlayer 
+    ? Math.max(activePlayer.basePrice, currentBid + BID_INCREMENT) 
+    : BID_INCREMENT;
+  const maxBid = purse;
 
-  const canAfford = myTeam ? myTeam.purse >= nextBid : false;
-  const canBid = isConnected && activePlayer && !isMyBid && !auctionState?.isPaused && canAfford;
+  useEffect(() => {
+    if (activePlayer) {
+      setBidAmount(Math.max(minBid, BID_INCREMENT));
+    }
+  }, [activePlayer?.id, currentBid]);
+
+  const snapToIncrement = (value: number) => {
+    const snapped = Math.round(value / BID_INCREMENT) * BID_INCREMENT;
+    return Math.max(minBid, Math.min(snapped, maxBid));
+  };
+
+  const handleIncrement = () => {
+    setBidAmount(prev => Math.min(prev + BID_INCREMENT, maxBid));
+  };
+
+  const handleDecrement = () => {
+    setBidAmount(prev => Math.max(prev - BID_INCREMENT, minBid));
+  };
+
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const value = parseInt(e.target.value.replace(/[^\d]/g, '')) || 0;
+    setBidAmount(value);
+  };
+
+  const handleInputBlur = () => {
+    setBidAmount(snapToIncrement(bidAmount));
+  };
+
+  const canAfford = bidAmount <= purse;
+  const isValidBid = bidAmount >= minBid && bidAmount <= maxBid;
+  const canBid = isConnected && activePlayer && !isMyBid && !auctionState?.isPaused && canAfford && isValidBid;
 
   const handleBid = () => {
     if (canBid && user) {
-      sendBid(nextBid, user.id);
+      sendBid(bidAmount, user.id);
     }
+  };
+
+  const formatCurrency = (amount: number) => {
+    if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(2)} Cr`;
+    if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)} L`;
+    return `₹${amount.toLocaleString()}`;
   };
 
   return (
     <div className="min-h-screen bg-slate-950 text-foreground flex flex-col relative overflow-hidden">
-      {/* Background Gradients */}
       <div className="absolute top-0 right-0 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[100px] pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-accent/5 rounded-full blur-[100px] pointer-events-none" />
 
-      {/* Header */}
       <header className="h-16 border-b border-white/10 flex items-center justify-between px-4 bg-secondary/30 backdrop-blur-md sticky top-0 z-50">
         <div className="font-display text-xl font-bold tracking-wider text-white">CAPTAIN'S DASHBOARD</div>
-        <ShinyButton variant="ghost" size="sm" onClick={() => logout()}>
+        <ShinyButton variant="ghost" size="sm" onClick={() => logout()} data-testid="button-logout">
           <LogOut className="w-4 h-4" />
         </ShinyButton>
       </header>
 
-      <main className="flex-1 p-4 pb-24 md:pb-4 max-w-lg mx-auto w-full flex flex-col gap-6">
+      <main className="flex-1 p-4 pb-56 md:pb-4 max-w-lg mx-auto w-full flex flex-col gap-6">
         
-        {/* Connection Status */}
         {!isConnected && (
           <div className="bg-red-500/20 border border-red-500/50 p-3 rounded-lg flex items-center justify-center gap-2 text-red-200 text-sm font-bold animate-pulse">
             <AlertTriangle className="w-4 h-4" /> DISCONNECTED - RECONNECTING...
           </div>
         )}
 
-        {/* Team Purse Card */}
         <Card className="bg-gradient-to-br from-slate-900 to-slate-800 border-white/10 p-6 shadow-xl relative overflow-hidden">
           <div className="absolute top-0 right-0 p-4 opacity-10">
             <HandCoins className="w-24 h-24" />
           </div>
           <div className="relative z-10">
             <h2 className="text-sm font-tech uppercase text-muted-foreground tracking-widest mb-1">Your Purse</h2>
-            <div className="text-4xl font-display font-bold text-accent gold-gradient-text">
-              ₹ {myTeam?.purse.toLocaleString()}
+            <div className="text-4xl font-display font-bold text-accent gold-gradient-text" data-testid="text-purse">
+              {formatCurrency(purse)}
             </div>
-            <div className="mt-2 text-xs text-white/50 uppercase font-tech">
+            <div className="mt-2 text-xs text-white/50 uppercase font-tech" data-testid="text-team-name">
               Team: {myTeam?.teamName}
             </div>
           </div>
         </Card>
 
-        {/* Active Player Info */}
         <div className="flex-1 flex flex-col justify-center gap-6">
           {activePlayer ? (
             <div className="text-center space-y-4">
               <div className="w-32 h-32 mx-auto rounded-full overflow-hidden border-4 border-white/10 bg-black shadow-2xl relative">
                  {activePlayer.imageUrl ? (
-                   <img src={activePlayer.imageUrl} className="w-full h-full object-cover" />
+                   <img src={activePlayer.imageUrl} className="w-full h-full object-cover" alt={activePlayer.name} />
                  ) : (
                    <div className="w-full h-full flex items-center justify-center text-4xl font-display bg-slate-800">{activePlayer.name.charAt(0)}</div>
                  )}
@@ -100,18 +128,23 @@ export default function CaptainDashboard() {
               </div>
               
               <div>
-                <h3 className="text-3xl font-display font-bold text-white uppercase tracking-wide">{activePlayer.name}</h3>
-                <p className="text-primary font-tech uppercase tracking-widest text-sm">{activePlayer.category}</p>
+                <h3 className="text-3xl font-display font-bold text-white uppercase tracking-wide" data-testid="text-player-name">{activePlayer.name}</h3>
+                <p className="text-primary font-tech uppercase tracking-widest text-sm" data-testid="text-player-category">{activePlayer.category}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-4 mt-4">
                 <div className="bg-white/5 p-3 rounded-lg border border-white/5">
                   <div className="text-[10px] text-muted-foreground uppercase">Current Bid</div>
-                  <div className="text-2xl font-display font-bold text-white">₹ {(currentBid/100000).toFixed(1)}L</div>
+                  <div className="text-2xl font-display font-bold text-white" data-testid="text-current-bid">{formatCurrency(currentBid)}</div>
                 </div>
                 <div className="bg-white/5 p-3 rounded-lg border border-white/5">
                   <LiveTimer seconds={auctionState?.timer || 0} />
                 </div>
+              </div>
+
+              <div className="bg-white/5 p-3 rounded-lg border border-white/5 text-left">
+                <div className="text-[10px] text-muted-foreground uppercase mb-1">Base Price</div>
+                <div className="text-lg font-display font-bold text-primary" data-testid="text-base-price">{formatCurrency(activePlayer.basePrice)}</div>
               </div>
             </div>
           ) : (
@@ -121,24 +154,80 @@ export default function CaptainDashboard() {
           )}
         </div>
 
-        {/* Big Bid Button - Fixed at bottom on mobile */}
-        <div className="fixed bottom-0 left-0 w-full p-4 bg-background/80 backdrop-blur-md border-t border-white/10 md:relative md:bg-transparent md:border-0 md:p-0">
+        <div className="fixed bottom-0 left-0 w-full p-4 bg-slate-950/95 backdrop-blur-md border-t border-white/10 md:relative md:bg-transparent md:border-0 md:p-0 space-y-4">
+          
+          {activePlayer && (
+            <div className="space-y-3">
+              <div className="text-xs text-muted-foreground uppercase text-center font-tech tracking-widest">
+                Your Bid Amount
+              </div>
+              
+              <div className="flex items-center gap-2">
+                <ShinyButton 
+                  size="icon" 
+                  variant="outline"
+                  onClick={handleDecrement}
+                  disabled={bidAmount <= minBid || !activePlayer || auctionState?.isPaused}
+                  data-testid="button-decrement"
+                >
+                  <Minus className="w-5 h-5" />
+                </ShinyButton>
+                
+                <div className="flex-1 relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground font-bold">₹</span>
+                  <Input
+                    type="text"
+                    value={bidAmount.toLocaleString()}
+                    onChange={handleInputChange}
+                    onBlur={handleInputBlur}
+                    className="text-center text-2xl font-display font-bold pl-8 pr-4 h-14 bg-slate-900 border-white/20"
+                    disabled={!activePlayer || auctionState?.isPaused}
+                    data-testid="input-bid-amount"
+                  />
+                </div>
+                
+                <ShinyButton 
+                  size="icon" 
+                  variant="outline"
+                  onClick={handleIncrement}
+                  disabled={bidAmount >= maxBid || !activePlayer || auctionState?.isPaused}
+                  data-testid="button-increment"
+                >
+                  <Plus className="w-5 h-5" />
+                </ShinyButton>
+              </div>
+              
+              <div className="text-[10px] text-muted-foreground text-center">
+                Min: {formatCurrency(minBid)} | Increment: ₹{BID_INCREMENT.toLocaleString()}
+              </div>
+            </div>
+          )}
+
           <ShinyButton 
-            className="w-full h-20 text-3xl font-display tracking-widest shadow-2xl" 
+            className="w-full h-16 text-2xl font-display tracking-widest shadow-2xl" 
             variant={isMyBid ? "secondary" : "default"}
             disabled={!canBid}
             onClick={handleBid}
+            data-testid="button-raise-bid"
           >
             {isMyBid ? (
-              <span className="text-emerald-400">YOU LEAD ₹ {(currentBid/100000).toFixed(1)}L</span>
-            ) : !canAfford ? (
-              <span className="text-red-400">NO FUNDS</span>
+              <span className="text-emerald-400">YOU LEAD {formatCurrency(currentBid)}</span>
+            ) : !activePlayer ? (
+              <span>WAITING...</span>
+            ) : !canAfford || !isValidBid ? (
+              <span className="text-red-400">INVALID BID</span>
+            ) : auctionState?.isPaused ? (
+              <span className="text-amber-400">AUCTION PAUSED</span>
             ) : (
-              <span>BID ₹ {(nextBid/100000).toFixed(1)}L</span>
+              <span>RAISE BID {formatCurrency(bidAmount)}</span>
             )}
           </ShinyButton>
-          {!canAfford && activePlayer && (
-            <p className="text-center text-xs text-red-500 mt-2 font-bold uppercase">Insufficient Purse Balance</p>
+          
+          {activePlayer && !canAfford && (
+            <p className="text-center text-xs text-red-500 font-bold uppercase">Bid exceeds purse balance</p>
+          )}
+          {activePlayer && bidAmount < minBid && (
+            <p className="text-center text-xs text-red-500 font-bold uppercase">Bid must be at least {formatCurrency(minBid)}</p>
           )}
         </div>
 
