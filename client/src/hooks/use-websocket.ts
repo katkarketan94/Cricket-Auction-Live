@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { WS_EVENTS, type AuctionState } from "@shared/schema";
+import { WS_EVENTS, type AuctionState, type Player } from "@shared/schema";
 import { api } from "@shared/routes";
 import { useToast } from "@/hooks/use-toast";
+import confetti from "canvas-confetti";
+
+interface SoldEvent {
+  player: Player;
+  price: number;
+  winnerId: number;
+}
 
 // Use a strict singleton or context pattern for real apps, 
 // but for this generation a custom hook with global state emulation is fine
@@ -12,9 +19,37 @@ export function useAuctionSocket() {
   const [isConnected, setIsConnected] = useState(false);
   const [auctionState, setAuctionState] = useState<AuctionState | null>(null);
   const [debugMode, setDebugMode] = useState(false);
+  const [lastSoldEvent, setLastSoldEvent] = useState<SoldEvent | null>(null);
   const socketRef = useRef<WebSocket | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
+
+  const fireConfetti = () => {
+    const duration = 3000;
+    const end = Date.now() + duration;
+    
+    const frame = () => {
+      confetti({
+        particleCount: 7,
+        angle: 60,
+        spread: 55,
+        origin: { x: 0, y: 0.7 },
+        colors: ['#FFD700', '#FFA500', '#FF4500', '#00FF00', '#00BFFF'],
+      });
+      confetti({
+        particleCount: 7,
+        angle: 120,
+        spread: 55,
+        origin: { x: 1, y: 0.7 },
+        colors: ['#FFD700', '#FFA500', '#FF4500', '#00FF00', '#00BFFF'],
+      });
+      
+      if (Date.now() < end) {
+        requestAnimationFrame(frame);
+      }
+    };
+    frame();
+  };
 
   const connect = useCallback(() => {
     if (socketRef.current?.readyState === WebSocket.OPEN) return;
@@ -66,6 +101,16 @@ export function useAuctionSocket() {
           toast({
             title: message.payload.enabled ? "Debug Mode ON" : "Debug Mode OFF",
             description: message.payload.enabled ? "Auto-cycling players" : "Manual control restored",
+          });
+        }
+        
+        if (message.type === 'SOLD_ANIMATION') {
+          const soldEvent = message.payload as SoldEvent;
+          setLastSoldEvent(soldEvent);
+          fireConfetti();
+          toast({
+            title: `${soldEvent.player.name} SOLD!`,
+            description: `Sold for ₹${soldEvent.price.toLocaleString()}`,
           });
         }
 
@@ -123,6 +168,7 @@ export function useAuctionSocket() {
     isConnected,
     auctionState,
     debugMode,
+    lastSoldEvent,
     sendBid,
     adminAction
   };

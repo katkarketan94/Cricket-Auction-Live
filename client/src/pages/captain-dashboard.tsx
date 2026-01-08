@@ -1,12 +1,12 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useAuctionSocket } from "@/hooks/use-websocket";
-import { useTeams } from "@/hooks/use-auction-data";
+import { useTeams, usePlayers } from "@/hooks/use-auction-data";
 import { ShinyButton } from "@/components/ui/shiny-button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useLocation } from "wouter";
 import { useState, useEffect } from "react";
-import { LogOut, HandCoins, AlertTriangle, Plus, Minus } from "lucide-react";
+import { LogOut, HandCoins, AlertTriangle, Plus, Minus, Users } from "lucide-react";
 import { LiveTimer } from "@/components/live-timer";
 
 const BID_INCREMENT = 500;
@@ -16,6 +16,7 @@ export default function CaptainDashboard() {
   const [, setLocation] = useLocation();
   const { auctionState, sendBid, isConnected } = useAuctionSocket();
   const { data: teams } = useTeams();
+  const { data: players } = usePlayers();
   const [bidAmount, setBidAmount] = useState(BID_INCREMENT);
 
   if (!user || user.role !== 'captain') {
@@ -28,6 +29,9 @@ export default function CaptainDashboard() {
   const isMyBid = auctionState?.currentBidderId === user.id;
   const currentBid = auctionState?.currentBid || 0;
   const purse = myTeam?.purse || 0;
+  
+  // Get players bought by this captain
+  const myPlayers = players?.filter(p => p.soldToId === user.id) || [];
 
   const minBid = activePlayer 
     ? Math.max(activePlayer.basePrice, currentBid + BID_INCREMENT) 
@@ -111,6 +115,50 @@ export default function CaptainDashboard() {
               Team: {myTeam?.teamName}
             </div>
           </div>
+        </Card>
+
+        {/* My Squad Section */}
+        <Card className="bg-slate-900/50 border-white/10 p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Users className="w-4 h-4 text-primary" />
+            <h3 className="font-display text-sm uppercase tracking-wider text-white">My Squad ({myPlayers.length})</h3>
+          </div>
+          {myPlayers.length > 0 ? (
+            <div className="space-y-2 max-h-40 overflow-y-auto">
+              {myPlayers.map((player) => (
+                <div 
+                  key={player.id} 
+                  className="flex items-center justify-between bg-white/5 rounded-lg p-2 border border-white/5"
+                  data-testid={`card-player-${player.id}`}
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-8 h-8 rounded-full bg-slate-800 overflow-hidden border border-white/10">
+                      {player.imageUrl ? (
+                        <img src={player.imageUrl} alt={player.name} className="w-full h-full object-cover" />
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center text-xs font-display">
+                          {player.name.charAt(0)}
+                        </div>
+                      )}
+                    </div>
+                    <div>
+                      <div className="text-sm font-display text-white" data-testid={`text-player-name-${player.id}`}>
+                        {player.name}
+                      </div>
+                      <div className="text-[10px] text-muted-foreground uppercase">{player.category}</div>
+                    </div>
+                  </div>
+                  <div className="text-sm font-display text-emerald-400" data-testid={`text-player-price-${player.id}`}>
+                    {formatCurrency(player.soldPrice || 0)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center text-muted-foreground text-sm py-4 bg-white/5 rounded border border-white/5 border-dashed">
+              No players acquired yet
+            </div>
+          )}
         </Card>
 
         <div className="flex-1 flex flex-col justify-center gap-6">
