@@ -7,6 +7,12 @@ interface TeamStatsProps {
   currentBidderId?: number | null;
 }
 
+const formatCurrency = (amount: number) => {
+  if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(2)} Cr`;
+  if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)} L`;
+  return `₹${amount.toLocaleString()}`;
+};
+
 export function TeamStats({ teams, currentBidderId }: TeamStatsProps) {
   // Only show captains (role = captain)
   const captains = teams.filter(u => u.role === 'captain');
@@ -43,7 +49,7 @@ export function TeamStats({ teams, currentBidderId }: TeamStatsProps) {
 
               <div className="space-y-1">
                 <div className="text-2xl font-display font-bold text-accent">
-                  ₹ {team.purse.toLocaleString()}
+                  {formatCurrency(team.purse)}
                 </div>
                 <Progress value={pursePercentage} className="h-1.5 bg-white/10" indicatorClassName="bg-accent" />
               </div>

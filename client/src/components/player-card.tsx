@@ -11,6 +11,12 @@ interface PlayerCardProps {
   isSold?: boolean;
 }
 
+const formatCurrency = (amount: number) => {
+  if (amount >= 10000000) return `₹ ${(amount / 10000000).toFixed(2)} Cr`;
+  if (amount >= 100000) return `₹ ${(amount / 100000).toFixed(1)} L`;
+  return `₹ ${amount.toLocaleString()}`;
+};
+
 export function PlayerCard({ player, currentBid, currentBidder, isSold }: PlayerCardProps) {
   if (!player) {
     return (
@@ -81,7 +87,7 @@ export function PlayerCard({ player, currentBid, currentBidder, isSold }: Player
             <div className="space-y-4">
               <div className="flex justify-between items-center border-b border-white/10 pb-4">
                 <span className="text-muted-foreground font-tech uppercase tracking-wider">Base Price</span>
-                <span className="text-2xl font-display text-white">₹ {(player.basePrice / 100000).toFixed(1)} Lakhs</span>
+                <span className="text-2xl font-display text-white">{formatCurrency(player.basePrice)}</span>
               </div>
               
               <div className="bg-white/5 rounded-xl p-6 border border-white/5 backdrop-blur-sm">

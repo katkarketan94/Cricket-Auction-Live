@@ -43,14 +43,16 @@ export function useAuctionSocket() {
           case WS_EVENTS.AUCTION_STATE:
             setAuctionState(message.payload);
             break;
+          
+          case WS_EVENTS.TIMER_UPDATE:
+            setAuctionState(prev => prev ? { ...prev, timer: message.payload.timer } : null);
+            break;
             
           case WS_EVENTS.BID:
           case WS_EVENTS.ADMIN_ACTION:
             // These might trigger UI updates or toasts if needed
             // But usually the state update follows immediately
             break;
-
-          // You might add specific events for "SOLD" to show confetti etc.
         }
         
         // Invalidate queries if something major happened (like a player sold)
