@@ -15,6 +15,10 @@ let auctionState: AuctionState = {
   isPaused: true,
 };
 
+// DEBUG MODE: Auto-cycle through players for testing
+const DEBUG_AUTO_ADVANCE = true;
+const DEBUG_TIMER_SECONDS = 20;
+
 // Broadcast helper
 function broadcast(wss: WebSocketServer, type: string, payload: any) {
   const message = JSON.stringify({ type, payload });
@@ -23,6 +27,28 @@ function broadcast(wss: WebSocketServer, type: string, payload: any) {
       client.send(message);
     }
   });
+}
+
+// Auto-start next available player (for debug mode)
+async function autoStartNextPlayer(wss: WebSocketServer) {
+  const players = await storage.getAllPlayers();
+  const nextPlayer = players.find(p => p.status === 'waiting' || p.status === 'unsold');
+  
+  if (nextPlayer) {
+    await storage.updatePlayerStatus(nextPlayer.id, 'current');
+    auctionState = {
+      activePlayer: nextPlayer,
+      currentBid: 0,
+      currentBidderId: null,
+      timer: DEBUG_TIMER_SECONDS,
+      isPaused: false,
+    };
+    broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+    broadcast(wss, 'REFRESH_DATA', {});
+    console.log(`[DEBUG] Auto-started player: ${nextPlayer.name}`);
+  } else {
+    console.log("[DEBUG] No more players to auction");
+  }
 }
 
 export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
@@ -54,7 +80,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 
   // Auction Timer Loop
-  setInterval(() => {
+  setInterval(async () => {
     if (!auctionState.isPaused && auctionState.timer > 0 && auctionState.activePlayer) {
       auctionState.timer--;
       
@@ -62,13 +88,33 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       broadcast(wss, WS_EVENTS.TIMER_UPDATE, { timer: auctionState.timer });
 
       if (auctionState.timer === 0) {
-        // Timer expired!
-        auctionState.isPaused = true;
-        // Broadcast state to show timer hit 0
+        // Timer expired - mark as unsold and auto-advance in debug mode
+        if (auctionState.activePlayer) {
+          await storage.updatePlayerStatus(auctionState.activePlayer.id, 'unsold');
+        }
+        
+        auctionState = {
+          activePlayer: null,
+          currentBid: 0,
+          currentBidderId: null,
+          timer: 0,
+          isPaused: true,
+        };
         broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+        broadcast(wss, 'REFRESH_DATA', {});
+        
+        // DEBUG: Auto-start next player after 3 seconds
+        if (DEBUG_AUTO_ADVANCE) {
+          setTimeout(() => autoStartNextPlayer(wss), 3000);
+        }
       }
     }
   }, 1000);
+
+  // DEBUG: Auto-start first player after 5 seconds
+  if (DEBUG_AUTO_ADVANCE) {
+    setTimeout(() => autoStartNextPlayer(wss), 5000);
+  }
 
   wss.on('connection', (ws) => {
     // Send initial state on connection
@@ -121,19 +167,18 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           } 
           else if (action === 'SOLD') {
             if (auctionState.activePlayer && auctionState.currentBidderId) {
+              const soldPlayer = auctionState.activePlayer;
+              const soldPrice = auctionState.currentBid;
+              const winnerId = auctionState.currentBidderId;
+              
               // 1. Deduct money from winner
-              const winner = await storage.getUser(auctionState.currentBidderId);
+              const winner = await storage.getUser(winnerId);
               if (winner) {
-                await storage.updateUserPurse(winner.id, winner.purse - auctionState.currentBid);
+                await storage.updateUserPurse(winner.id, winner.purse - soldPrice);
               }
 
               // 2. Mark player sold
-              await storage.updatePlayerStatus(
-                auctionState.activePlayer.id, 
-                'sold', 
-                auctionState.currentBid, 
-                auctionState.currentBidderId
-              );
+              await storage.updatePlayerStatus(soldPlayer.id, 'sold', soldPrice, winnerId);
 
               // 3. Reset state
               auctionState = {
@@ -145,19 +190,19 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               };
               
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
-              broadcast(wss, 'SOLD_ANIMATION', { 
-                player: auctionState.activePlayer, 
-                price: auctionState.currentBid,
-                winnerId: auctionState.currentBidderId
-              });
+              broadcast(wss, 'SOLD_ANIMATION', { player: soldPlayer, price: soldPrice, winnerId });
               broadcast(wss, 'REFRESH_DATA', {});
+              
+              // DEBUG: Auto-start next player after 3 seconds
+              if (DEBUG_AUTO_ADVANCE) {
+                setTimeout(() => autoStartNextPlayer(wss), 3000);
+              }
             }
           }
           else if (action === 'UNSOLD') {
             if (auctionState.activePlayer) {
               await storage.updatePlayerStatus(auctionState.activePlayer.id, 'unsold');
-               // Reset state
-               auctionState = {
+              auctionState = {
                 activePlayer: null,
                 currentBid: 0,
                 currentBidderId: null,
@@ -166,6 +211,11 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'REFRESH_DATA', {});
+              
+              // DEBUG: Auto-start next player after 3 seconds
+              if (DEBUG_AUTO_ADVANCE) {
+                setTimeout(() => autoStartNextPlayer(wss), 3000);
+              }
             }
           }
           else if (action === 'PAUSE_RESUME') {
