@@ -13,7 +13,7 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/auth" component={LoginPage} />
+      <Route path="/login" component={LoginPage} />
       <Route path="/captain" component={CaptainDashboard} />
       <Route path="/admin" component={AdminDashboard} />
       <Route component={NotFound} />
