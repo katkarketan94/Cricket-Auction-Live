@@ -73,11 +73,11 @@ export function useAuctionSocket() {
     };
   }, [connect]);
 
-  const sendBid = (amount: number) => {
+  const sendBid = (amount: number, bidderId: number) => {
     if (socketRef.current?.readyState === WebSocket.OPEN) {
       socketRef.current.send(JSON.stringify({
         type: WS_EVENTS.BID,
-        payload: { amount }
+        payload: { amount, bidderId }
       }));
     } else {
       toast({
@@ -90,9 +90,19 @@ export function useAuctionSocket() {
 
   const adminAction = (action: string, payload?: any) => {
      if (socketRef.current?.readyState === WebSocket.OPEN) {
+      // Map frontend action names to backend expected names
+      const actionMap: Record<string, string> = {
+        'start_player': 'START_PLAYER',
+        'sold': 'SOLD',
+        'unsold': 'UNSOLD',
+        'pause': 'PAUSE_RESUME',
+        'resume': 'PAUSE_RESUME',
+      };
+      const backendAction = actionMap[action] || action.toUpperCase();
+      
       socketRef.current.send(JSON.stringify({
         type: WS_EVENTS.ADMIN_ACTION,
-        payload: { action, ...payload }
+        payload: { action: backendAction, ...payload }
       }));
     }
   };

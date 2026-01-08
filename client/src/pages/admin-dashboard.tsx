@@ -19,7 +19,7 @@ export default function AdminDashboard() {
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>("");
 
   if (!user || !user.isAdmin) {
-    setLocation("/auth");
+    setLocation("/login");
     return null;
   }
 

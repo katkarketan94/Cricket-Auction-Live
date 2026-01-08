@@ -14,7 +14,7 @@ export default function CaptainDashboard() {
   const { data: teams } = useTeams();
 
   if (!user || user.role !== 'captain') {
-    setLocation("/auth");
+    setLocation("/login");
     return null;
   }
 
@@ -40,8 +40,8 @@ export default function CaptainDashboard() {
   const canBid = isConnected && activePlayer && !isMyBid && !auctionState?.isPaused && canAfford;
 
   const handleBid = () => {
-    if (canBid) {
-      sendBid(nextBid);
+    if (canBid && user) {
+      sendBid(nextBid, user.id);
     }
   };
 
