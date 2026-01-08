@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 export function useAuctionSocket() {
   const [isConnected, setIsConnected] = useState(false);
   const [auctionState, setAuctionState] = useState<AuctionState | null>(null);
+  const [debugMode, setDebugMode] = useState(false);
   const socketRef = useRef<WebSocket | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -57,6 +58,14 @@ export function useAuctionSocket() {
            queryClient.invalidateQueries({ queryKey: [api.players.list.path] });
            queryClient.invalidateQueries({ queryKey: [api.users.list.path] });
         }
+        
+        if (message.type === 'DEBUG_STATUS') {
+          setDebugMode(message.payload.enabled);
+          toast({
+            title: message.payload.enabled ? "Debug Mode ON" : "Debug Mode OFF",
+            description: message.payload.enabled ? "Auto-cycling players" : "Manual control restored",
+          });
+        }
 
       } catch (err) {
         console.error("Failed to parse WS message", err);
@@ -97,6 +106,7 @@ export function useAuctionSocket() {
         'unsold': 'UNSOLD',
         'pause': 'PAUSE_RESUME',
         'resume': 'PAUSE_RESUME',
+        'toggle_debug': 'TOGGLE_DEBUG',
       };
       const backendAction = actionMap[action] || action.toUpperCase();
       
@@ -110,6 +120,7 @@ export function useAuctionSocket() {
   return {
     isConnected,
     auctionState,
+    debugMode,
     sendBid,
     adminAction
   };

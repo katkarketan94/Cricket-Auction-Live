@@ -7,16 +7,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PlayerCard } from "@/components/player-card";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Play, Pause, Gavel, SkipForward, LogOut } from "lucide-react";
+import { Play, Pause, Gavel, SkipForward, LogOut, Bug } from "lucide-react";
 import { Player } from "@shared/schema";
 
 export default function AdminDashboard() {
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
-  const { auctionState, adminAction, isConnected } = useAuctionSocket();
+  const { auctionState, adminAction, isConnected, debugMode } = useAuctionSocket();
   const { data: players } = usePlayers();
   const { data: teams } = useTeams();
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>("");
+
+  const formatCurrency = (amount: number) => {
+    if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(2)} Cr`;
+    if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)} L`;
+    return `₹${amount.toLocaleString()}`;
+  };
 
   if (!user || !user.isAdmin) {
     setLocation("/login");
@@ -41,6 +47,7 @@ export default function AdminDashboard() {
   const handleResume = () => adminAction('resume');
   const handleSold = () => adminAction('sold');
   const handleUnsold = () => adminAction('unsold');
+  const handleToggleDebug = () => adminAction('toggle_debug');
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -81,7 +88,7 @@ export default function AdminDashboard() {
                     <SelectContent>
                       {unsoldPlayers.map((p) => (
                         <SelectItem key={p.id} value={p.id.toString()}>
-                          {p.name} ({p.category}) - ₹{(p.basePrice/100000).toFixed(1)}L
+                          {p.name} ({p.category}) - {formatCurrency(p.basePrice)}
                         </SelectItem>
                       ))}
                     </SelectContent>
@@ -129,10 +136,26 @@ export default function AdminDashboard() {
                 </div>
                 <div className="bg-white/5 p-3 rounded">
                   <div className="text-2xl font-bold font-display text-emerald-400">
-                    ₹{auctionState?.currentBid ? (auctionState.currentBid / 100000).toFixed(1) : 0}L
+                    {formatCurrency(auctionState?.currentBid || 0)}
                   </div>
                   <div className="text-[10px] uppercase text-muted-foreground">Current Bid</div>
                 </div>
+              </div>
+
+              {/* Debug Mode Toggle */}
+              <div className="pt-4 border-t border-white/10">
+                <ShinyButton 
+                  onClick={handleToggleDebug}
+                  variant={debugMode ? "destructive" : "outline"}
+                  className="w-full"
+                  data-testid="button-toggle-debug"
+                >
+                  <Bug className="w-4 h-4 mr-2" />
+                  {debugMode ? "DEBUG MODE ON - Click to Stop" : "Enable Debug Mode (Auto-Cycle)"}
+                </ShinyButton>
+                {debugMode && (
+                  <p className="text-xs text-amber-400 text-center mt-2">Players will auto-cycle every 120s</p>
+                )}
               </div>
 
             </CardContent>

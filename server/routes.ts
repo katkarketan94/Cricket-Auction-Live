@@ -16,8 +16,8 @@ let auctionState: AuctionState = {
 };
 
 // DEBUG MODE: Auto-cycle through players for testing
-const DEBUG_AUTO_ADVANCE = true;
-const DEBUG_TIMER_SECONDS = 20;
+let DEBUG_AUTO_ADVANCE = false;
+const DEBUG_TIMER_SECONDS = 120;
 
 // Broadcast helper
 function broadcast(wss: WebSocketServer, type: string, payload: any) {
@@ -155,14 +155,20 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               await storage.updatePlayerStatus(player.id, 'current');
               auctionState = {
                 activePlayer: player,
-                currentBid: player.basePrice,
+                currentBid: 0,
                 currentBidderId: null,
-                timer: 30,
+                timer: DEBUG_TIMER_SECONDS,
                 isPaused: false,
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
-              // Also refresh player lists for everyone
               broadcast(wss, 'REFRESH_DATA', {}); 
+            }
+          }
+          else if (action === 'TOGGLE_DEBUG') {
+            DEBUG_AUTO_ADVANCE = !DEBUG_AUTO_ADVANCE;
+            broadcast(wss, 'DEBUG_STATUS', { enabled: DEBUG_AUTO_ADVANCE });
+            if (DEBUG_AUTO_ADVANCE && !auctionState.activePlayer) {
+              setTimeout(() => autoStartNextPlayer(wss), 2000);
             }
           } 
           else if (action === 'SOLD') {
