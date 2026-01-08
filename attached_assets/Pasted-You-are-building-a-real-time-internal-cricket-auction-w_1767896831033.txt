@@ -1,0 +1,267 @@
+You are building a real-time internal cricket auction web application for a company event.
+The experience should closely resemble the IPL player auction dashboard: dramatic, live, data-dense, and visually exciting, designed for display on a large screen during a live event.
+
+This is not an ecommerce or payment system.
+This is a one-time, internal, real-time auction platform.
+
+1. Core Requirements (Non-Negotiable)
+Auction Setup
+
+Exactly 4 captains
+
+Each captain starts with ₹100,000 virtual money
+
+30–40 players will be auctioned one at a time
+
+Only one active player can be auctioned at any given moment
+
+Bidding is real-time and must update instantly across all connected clients
+
+2. User Roles
+1️⃣ Admin (Auctioneer)
+
+Can:
+
+Start / stop the auction
+
+Select the next player to auction
+
+Start and reset the bidding timer
+
+Declare “SOLD”
+
+Has full control over auction flow
+
+2️⃣ Captain (4 users)
+
+Secure login (simple role-based auth is sufficient)
+
+Can:
+
+Place bids
+
+See remaining purse
+
+See players already bought
+
+Cannot:
+
+Bid beyond remaining purse
+
+Bid when auction is paused or ended
+
+3️⃣ Audience (Read-Only)
+
+No login required
+
+Can only view:
+
+Current player
+
+Live bids
+
+Timer
+
+Team purses and bought players
+
+3. Real-Time Behavior (Critical)
+
+Use WebSockets / Socket.IO (or equivalent real-time mechanism)
+
+When a captain bids:
+
+All connected clients update instantly
+
+Highest bid amount animates
+
+Timer resets (e.g., +10 seconds)
+
+When timer hits zero:
+
+Bidding locks
+
+Player is assigned to the highest bidder
+
+Purse updates immediately for everyone
+
+Server must be the single source of truth
+
+4. UI / UX – IPL Auction Style (Very Important)
+Visual Style
+
+Dark theme
+
+High contrast
+
+Broadcast-style layout
+
+Bold typography
+
+Animated transitions
+
+Looks good on a TV / projector
+
+Main Public Auction Dashboard
+
+(Visible to everyone)
+
+Top Bar
+
+Event name (e.g., “Company Cricket League Auction 2026”)
+
+LIVE indicator
+
+Countdown timer (large and prominent)
+
+Center Stage (Hero Section)
+
+Current player card:
+
+Player photo or avatar
+
+Player name (large text)
+
+Base price
+
+Skill badges (Batsman / Bowler / All-rounder / Wicket-keeper)
+
+Optional: experience / special traits
+
+Current highest bid:
+
+Very large number
+
+Animated increment on every bid
+
+Highlighted with team color
+
+Right Panel – Live Bidding
+
+List of captains
+
+Last bid amount per captain
+
+Team color indicators
+
+Highlight the current highest bidder
+
+Bottom Panel – Teams Overview
+
+Each team shows:
+
+Captain name
+
+Remaining purse
+
+Players bought (small cards or icons)
+
+Captain Dashboard (Private)
+
+Big BID button
+
+Optional quick bid increments (+1k, +5k, +10k)
+
+Remaining purse always visible
+
+Disabled state when:
+
+Insufficient funds
+
+Timer expired
+
+Visual feedback on successful bid
+
+5. Player Data Model
+
+Each player should have:
+
+Name
+
+Photo / avatar
+
+Base price
+
+Skill type(s)
+
+Short description or stats
+
+Players should be preloaded from a JSON or seed file.
+
+6. Interaction & Fun Elements
+
+Animated countdown timer
+
+Glow or pulse effect when a new bid arrives
+
+Confetti or celebration animation when a player is SOLD
+
+Optional subtle sound effects (bids / sold)
+
+Smooth transitions between players
+
+7. Tech Stack Preferences
+
+Frontend: React (or Next.js) with Tailwind CSS
+
+Animations: Framer Motion
+
+Backend: Node.js + Express
+
+Real-time: Socket.IO
+
+Data storage:
+
+In-memory or simple JSON persistence is fine
+
+No payment gateways required
+
+8. Architecture Expectations
+
+Clean separation of:
+
+Auction state
+
+UI rendering
+
+Real-time events
+
+Clearly defined socket events:
+
+auction_started
+
+player_selected
+
+bid_placed
+
+timer_updated
+
+player_sold
+
+Prevent race conditions on bidding
+
+9. Deliverables
+
+Fully working real-time auction
+
+Public auction dashboard (big-screen ready)
+
+Captain bidding interface
+
+Admin controls
+
+Clean, readable code with clear structure
+
+10. Constraints
+
+This is an internal, one-time event
+
+Optimize for clarity, speed, and fun
+
+Over-engineering is unnecessary
+
+Visual polish matters more than edge-case perfection
+
+Final Instruction
+
+Build this as if it were a mini IPL auction broadcast system, not a generic auction website.
+The goal is engagement, excitement, and real-time drama.
