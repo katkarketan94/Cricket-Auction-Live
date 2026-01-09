@@ -29,8 +29,8 @@ export default function AdminDashboard() {
     return null;
   }
 
-  // Find unsold players
-  const unsoldPlayers = players?.filter(p => p.status === 'waiting' || p.status === 'unsold') || [];
+  // Find unsold players (available, waiting, or unsold)
+  const unsoldPlayers = players?.filter(p => p.status === 'available' || p.status === 'waiting' || p.status === 'unsold') || [];
   
   // Get active player object
   const activePlayer = auctionState?.activePlayer;
