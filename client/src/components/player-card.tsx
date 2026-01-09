@@ -54,67 +54,78 @@ export function PlayerCard({ player, currentBid, currentBidder, isSold }: Player
         <div className="absolute top-0 right-0 w-96 h-96 bg-primary/10 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2" />
         <div className="absolute bottom-0 left-0 w-96 h-96 bg-accent/5 rounded-full blur-[100px] translate-y-1/2 -translate-x-1/2" />
 
-        <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-8 p-8 md:p-12">
-          
-          {/* Left Column: Image & Basic Info */}
-          <div className="flex flex-col items-center justify-center space-y-6">
-            <div className="relative group">
-              <div className="absolute -inset-1 bg-gradient-to-r from-primary to-accent rounded-full blur opacity-25 group-hover:opacity-50 transition duration-1000"></div>
-              <div className="relative w-48 h-48 md:w-64 md:h-64 rounded-full overflow-hidden border-4 border-white/10 bg-slate-800 shadow-2xl">
-                {player.imageUrl ? (
-                  <img src={player.imageUrl} alt={player.name} className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center bg-slate-800 text-slate-600 font-display text-6xl">
-                    {player.name.charAt(0)}
-                  </div>
-                )}
+        <div className="relative z-10 p-8 md:p-12">
+          {/* Top Section: Scorecard Style - Image + Stats Side by Side */}
+          <div className="flex flex-col md:flex-row gap-6 mb-8">
+            {/* Player Image */}
+            <div className="flex-shrink-0">
+              <div className="relative group">
+                <div className="absolute -inset-1 bg-gradient-to-r from-amber-500 to-orange-500 rounded-lg blur opacity-30"></div>
+                <div className="relative w-40 h-48 md:w-48 md:h-56 rounded-lg overflow-hidden border-4 border-amber-500/50 bg-slate-800 shadow-2xl">
+                  {player.imageUrl ? (
+                    <img src={player.imageUrl} alt={player.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center bg-slate-800 text-slate-600 font-display text-6xl">
+                      {player.name.charAt(0)}
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
             
-            <div className="text-center space-y-2">
-              <h2 className="text-4xl md:text-5xl font-display font-bold tracking-wider text-white uppercase drop-shadow-md">
-                {player.name}
-              </h2>
-              <div className="flex items-center justify-center gap-2 text-primary/80 font-tech text-xl uppercase tracking-widest">
-                {getRoleIcon(player.category)}
-                <span>{player.category}</span>
+            {/* Scorecard Stats */}
+            <div className="flex-1 bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 rounded-lg p-1 shadow-xl">
+              <div className="bg-gradient-to-br from-amber-300 to-amber-400 rounded-md p-4 h-full">
+                {/* Player Name Header */}
+                <div className="bg-amber-500/80 rounded-md py-2 px-4 mb-3 text-center">
+                  <h2 className="text-2xl md:text-3xl font-display font-bold tracking-wider text-white uppercase drop-shadow-md">
+                    {player.name}
+                  </h2>
+                </div>
+                
+                {/* Stats Table */}
+                <div className="space-y-1 text-sm md:text-base">
+                  <div className="flex justify-between items-center py-1 border-b border-amber-600/30">
+                    <span className="font-bold text-amber-900 uppercase tracking-wide">Category</span>
+                    <span className="font-bold text-slate-800">{player.category}</span>
+                  </div>
+                  <div className="flex justify-between items-center py-1 border-b border-amber-600/30">
+                    <span className="font-bold text-amber-900 uppercase tracking-wide">Base Price</span>
+                    <span className="font-bold text-slate-800">{formatCurrency(player.basePrice)}</span>
+                  </div>
+                  {player.facts && (
+                    <>
+                      {player.facts.split('.').filter(f => f.trim()).slice(0, 4).map((fact, idx) => (
+                        <div key={idx} className="flex justify-between items-center py-1 border-b border-amber-600/30 last:border-b-0">
+                          <span className="font-bold text-amber-900 uppercase tracking-wide text-xs">Fact {idx + 1}</span>
+                          <span className="font-semibold text-slate-800 text-right text-xs max-w-[60%]">{fact.trim()}</span>
+                        </div>
+                      ))}
+                    </>
+                  )}
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Right Column: Stats & Bid Info */}
-          <div className="flex flex-col justify-center space-y-8">
-            <div className="space-y-4">
-              <div className="flex justify-between items-center border-b border-white/10 pb-4">
-                <span className="text-muted-foreground font-tech uppercase tracking-wider">Base Price</span>
-                <span className="text-2xl font-display text-white">{formatCurrency(player.basePrice)}</span>
-              </div>
-              
-              <div className="bg-white/5 rounded-xl p-6 border border-white/5 backdrop-blur-sm">
-                <span className="text-sm font-tech uppercase text-primary tracking-wider block mb-2">Current Bid</span>
-                <motion.div 
-                  key={currentBid}
-                  initial={{ scale: 1.2, color: "#fbbf24" }}
-                  animate={{ scale: 1, color: "#ffffff" }}
-                  className="text-5xl md:text-7xl font-display font-bold tabular-nums neon-text"
-                >
-                  ₹ {(currentBid || 0).toLocaleString()}
-                </motion.div>
-              </div>
-
-              {currentBidder && (
-                 <div className="flex items-center justify-between bg-primary/20 rounded-lg p-4 border border-primary/30 animate-pulse">
-                   <span className="text-sm font-tech uppercase text-primary-foreground/80">Leading Team</span>
-                   <span className="text-xl font-display font-bold text-white uppercase">{currentBidder.teamName || currentBidder.username}</span>
-                 </div>
-              )}
+          {/* Bottom Section: Bid Info */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="bg-white/5 rounded-xl p-6 border border-white/5 backdrop-blur-sm">
+              <span className="text-sm font-tech uppercase text-primary tracking-wider block mb-2">Current Bid</span>
+              <motion.div 
+                key={currentBid}
+                initial={{ scale: 1.2, color: "#fbbf24" }}
+                animate={{ scale: 1, color: "#ffffff" }}
+                className="text-5xl md:text-6xl font-display font-bold tabular-nums neon-text"
+              >
+                ₹ {(currentBid || 0).toLocaleString()}
+              </motion.div>
             </div>
 
-            {/* Player Facts/Scorecard */}
-            {player.facts && (
-              <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 rounded-xl p-4 border border-amber-500/20">
-                <span className="text-xs font-tech uppercase text-amber-400 tracking-wider block mb-2">Player Spotlight</span>
-                <p className="text-sm text-white/90 leading-relaxed">{player.facts}</p>
+            {currentBidder && (
+              <div className="flex items-center justify-between bg-primary/20 rounded-lg p-4 border border-primary/30 animate-pulse">
+                <span className="text-sm font-tech uppercase text-primary-foreground/80">Leading Team</span>
+                <span className="text-xl font-display font-bold text-white uppercase">{currentBidder.teamName || currentBidder.username}</span>
               </div>
             )}
           </div>
