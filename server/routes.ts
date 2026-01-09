@@ -228,6 +228,19 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
             auctionState.isPaused = !auctionState.isPaused;
             broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
           }
+          else if (action === 'RESET_AUCTION') {
+            // Reset all players and team purses
+            await storage.resetAuction();
+            auctionState = {
+              activePlayer: null,
+              currentBid: 0,
+              currentBidderId: null,
+              timer: 0,
+              isPaused: true,
+            };
+            broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+            broadcast(wss, 'REFRESH_DATA', {});
+          }
         }
 
       } catch (e) {

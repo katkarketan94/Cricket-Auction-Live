@@ -19,10 +19,11 @@ export const players = pgTable("players", {
   name: text("name").notNull(),
   category: text("category").notNull(), // Batsman, Bowler, All-rounder, Wicket-keeper
   basePrice: integer("base_price").notNull(),
-  status: text("status", { enum: ["waiting", "current", "sold", "unsold"] }).default("waiting").notNull(),
+  status: text("status", { enum: ["waiting", "current", "sold", "unsold", "available"] }).default("available").notNull(),
   soldPrice: integer("sold_price"),
   soldToUserId: integer("sold_to_user_id").references(() => users.id),
   imageUrl: text("image_url"),
+  facts: text("facts"), // Interesting facts about the player shown during auction
 });
 
 // === SCHEMAS ===

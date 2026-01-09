@@ -109,6 +109,14 @@ export function PlayerCard({ player, currentBid, currentBidder, isSold }: Player
                  </div>
               )}
             </div>
+
+            {/* Player Facts/Scorecard */}
+            {player.facts && (
+              <div className="bg-gradient-to-r from-amber-500/10 to-orange-500/10 rounded-xl p-4 border border-amber-500/20">
+                <span className="text-xs font-tech uppercase text-amber-400 tracking-wider block mb-2">Player Spotlight</span>
+                <p className="text-sm text-white/90 leading-relaxed">{player.facts}</p>
+              </div>
+            )}
           </div>
         </div>
 

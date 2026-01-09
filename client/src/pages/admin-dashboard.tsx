@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { PlayerCard } from "@/components/player-card";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Play, Pause, Gavel, SkipForward, LogOut, Bug } from "lucide-react";
+import { Play, Pause, Gavel, SkipForward, LogOut, Bug, RotateCcw } from "lucide-react";
 import { Player } from "@shared/schema";
 
 export default function AdminDashboard() {
@@ -48,6 +48,11 @@ export default function AdminDashboard() {
   const handleSold = () => adminAction('sold');
   const handleUnsold = () => adminAction('unsold');
   const handleToggleDebug = () => adminAction('toggle_debug');
+  const handleResetAuction = () => {
+    if (confirm('Are you sure you want to reset all players to available? This will undo all sales.')) {
+      adminAction('reset_auction');
+    }
+  };
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
@@ -156,6 +161,20 @@ export default function AdminDashboard() {
                 {debugMode && (
                   <p className="text-xs text-amber-400 text-center mt-2">Players will auto-cycle every 120s</p>
                 )}
+              </div>
+
+              {/* Reset Auction Button */}
+              <div className="pt-4 border-t border-white/10">
+                <ShinyButton 
+                  onClick={handleResetAuction}
+                  variant="outline"
+                  className="w-full border-amber-500/50 text-amber-500 hover:bg-amber-500/10"
+                  data-testid="button-reset-auction"
+                >
+                  <RotateCcw className="w-4 h-4 mr-2" />
+                  Reset All Players
+                </ShinyButton>
+                <p className="text-xs text-muted-foreground text-center mt-2">Makes all players available again</p>
               </div>
 
             </CardContent>

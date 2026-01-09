@@ -23,7 +23,7 @@ export default function Home() {
           </div>
           <div>
             <h1 className="text-3xl font-display font-bold uppercase tracking-widest text-white leading-none">
-              IPL Auction <span className="text-primary">2025</span>
+              TSMG Auction <span className="text-primary">2026</span>
             </h1>
             <p className="text-xs font-tech text-muted-foreground uppercase tracking-[0.2em]">Official Live Feed</p>
           </div>

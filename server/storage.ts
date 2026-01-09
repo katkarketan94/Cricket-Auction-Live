@@ -75,7 +75,7 @@ export class DatabaseStorage implements IStorage {
     return newPlayer;
   }
 
-  async updatePlayerStatus(id: number, status: "waiting" | "current" | "sold" | "unsold", soldPrice?: number, soldToId?: number): Promise<Player> {
+  async updatePlayerStatus(id: number, status: "waiting" | "current" | "sold" | "unsold" | "available", soldPrice?: number, soldToId?: number): Promise<Player> {
     const [updated] = await db.update(players)
       .set({ 
         status, 
@@ -88,8 +88,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async resetAuction(): Promise<void> {
-    // Reset all players to waiting
-    await db.update(players).set({ status: 'waiting', soldPrice: null, soldToUserId: null });
+    // Reset all players to available
+    await db.update(players).set({ status: 'available', soldPrice: null, soldToUserId: null });
     // Reset all purses to 100000
     await db.update(users).set({ purse: 100000 }).where(eq(users.role, 'captain'));
   }
