@@ -6,7 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useLocation } from "wouter";
 import { useState, useEffect } from "react";
-import { LogOut, HandCoins, AlertTriangle, Plus, Minus, Users } from "lucide-react";
+import { LogOut, HandCoins, AlertTriangle, Plus, Minus, Users, Trophy } from "lucide-react";
 import { LiveTimer } from "@/components/live-timer";
 
 const BID_INCREMENT = 500;
@@ -14,7 +14,7 @@ const BID_INCREMENT = 500;
 export default function CaptainDashboard() {
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
-  const { auctionState, sendBid, isConnected } = useAuctionSocket();
+  const { auctionState, sendBid, isConnected, lastSoldEvent } = useAuctionSocket();
   const { data: teams } = useTeams();
   const { data: players } = usePlayers();
   const [bidAmount, setBidAmount] = useState(BID_INCREMENT);
@@ -30,8 +30,11 @@ export default function CaptainDashboard() {
   const currentBid = auctionState?.currentBid || 0;
   const purse = myTeam?.purse || 0;
   
-  // Get players bought by this captain
-  const myPlayers = players?.filter(p => p.soldToId === user.id) || [];
+  // Get players bought by this captain (use soldToUserId - the correct field name from API)
+  const myPlayers = players?.filter(p => p.soldToUserId === user.id) || [];
+  
+  // Check if captain just won a bid
+  const justWon = lastSoldEvent && lastSoldEvent.winnerId === user.id;
 
   const minBid = activePlayer 
     ? Math.max(activePlayer.basePrice, currentBid + BID_INCREMENT) 
@@ -100,6 +103,21 @@ export default function CaptainDashboard() {
           <div className="bg-red-500/20 border border-red-500/50 p-3 rounded-lg flex items-center justify-center gap-2 text-red-200 text-sm font-bold animate-pulse">
             <AlertTriangle className="w-4 h-4" /> DISCONNECTED - RECONNECTING...
           </div>
+        )}
+
+        {/* Victory Banner - shows when captain wins a bid */}
+        {justWon && lastSoldEvent && (
+          <Card className="bg-gradient-to-r from-emerald-600 to-emerald-500 border-emerald-400 p-4 shadow-xl animate-pulse" data-testid="card-victory">
+            <div className="flex items-center gap-3">
+              <Trophy className="w-8 h-8 text-yellow-300" />
+              <div className="flex-1">
+                <div className="text-lg font-display font-bold text-white">YOU WON!</div>
+                <div className="text-sm text-emerald-100">
+                  {lastSoldEvent.player.name} for {formatCurrency(lastSoldEvent.price)}
+                </div>
+              </div>
+            </div>
+          </Card>
         )}
 
         <Card className="bg-gradient-to-br from-slate-900 to-slate-800 border-white/10 p-6 shadow-xl relative overflow-hidden">
