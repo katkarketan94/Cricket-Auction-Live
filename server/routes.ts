@@ -265,23 +265,11 @@ export async function seed() {
     await storage.createUser({ username: "rcb", password: pwd, role: "captain", teamName: "Royal Challengers", purse: 100000 });
     await storage.createUser({ username: "kkr", password: pwd, role: "captain", teamName: "Kolkata Knight Riders", purse: 100000 });
 
-    // Create Players
+    // Create Players - Only 3 star players with images
     const playersList = [
-      { name: "Virat Kohli", category: "Batsman", basePrice: 2000 },
-      { name: "Jasprit Bumrah", category: "Bowler", basePrice: 2000 },
-      { name: "MS Dhoni", category: "Wicket Keeper", basePrice: 2000 },
-      { name: "Rohit Sharma", category: "Batsman", basePrice: 2000 },
-      { name: "Hardik Pandya", category: "All Rounder", basePrice: 1500 },
-      { name: "Ravindra Jadeja", category: "All Rounder", basePrice: 1500 },
-      { name: "Rashid Khan", category: "Bowler", basePrice: 1500 },
-      { name: "Suryakumar Yadav", category: "Batsman", basePrice: 1500 },
-      { name: "Rishabh Pant", category: "Wicket Keeper", basePrice: 1500 },
-      { name: "Shubman Gill", category: "Batsman", basePrice: 1000 },
-      { name: "Mohammed Shami", category: "Bowler", basePrice: 1000 },
-      { name: "KL Rahul", category: "Batsman", basePrice: 1500 },
-      { name: "Trent Boult", category: "Bowler", basePrice: 1000 },
-      { name: "Glenn Maxwell", category: "All Rounder", basePrice: 1500 },
-      { name: "Andre Russell", category: "All Rounder", basePrice: 1500 },
+      { name: "Virat Kohli", category: "Batsman", basePrice: 2000, imageUrl: "/player-images/virat-kohli.png" },
+      { name: "Rohit Sharma", category: "Batsman", basePrice: 2000, imageUrl: "/player-images/rohit-sharma.png" },
+      { name: "Jasprit Bumrah", category: "Bowler", basePrice: 2000, imageUrl: "/player-images/jasprit-bumrah.png" },
     ];
 
     for (const p of playersList) {
