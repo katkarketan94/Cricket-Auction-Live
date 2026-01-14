@@ -142,33 +142,19 @@ export default function CaptainDashboard() {
             <h3 className="font-display text-sm uppercase tracking-wider text-white">My Squad ({myPlayers.length})</h3>
           </div>
           {myPlayers.length > 0 ? (
-            <div className="space-y-2 max-h-40 overflow-y-auto">
+            <div className="space-y-1 max-h-40 overflow-y-auto">
               {myPlayers.map((player) => (
                 <div 
                   key={player.id} 
-                  className="flex items-center justify-between bg-white/5 rounded-lg p-2 border border-white/5"
+                  className="flex items-center justify-between bg-white/5 rounded-lg px-3 py-2 border border-white/5"
                   data-testid={`card-player-${player.id}`}
                 >
-                  <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-full bg-slate-800 overflow-hidden border border-white/10">
-                      {player.imageUrl ? (
-                        <img src={player.imageUrl} alt={player.name} className="w-full h-full object-cover" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-xs font-display">
-                          {player.name.charAt(0)}
-                        </div>
-                      )}
-                    </div>
-                    <div>
-                      <div className="text-sm font-display text-white" data-testid={`text-player-name-${player.id}`}>
-                        {player.name}
-                      </div>
-                      <div className="text-[10px] text-muted-foreground uppercase">{player.category}</div>
-                    </div>
-                  </div>
-                  <div className="text-sm font-display text-emerald-400" data-testid={`text-player-price-${player.id}`}>
+                  <span className="text-sm font-display text-white" data-testid={`text-player-name-${player.id}`}>
+                    {player.name}
+                  </span>
+                  <span className="text-sm font-display text-emerald-400" data-testid={`text-player-price-${player.id}`}>
                     {formatCurrency(player.soldPrice || 0)}
-                  </div>
+                  </span>
                 </div>
               ))}
             </div>
