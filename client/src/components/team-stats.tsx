@@ -1,9 +1,10 @@
-import { User } from "@shared/schema";
+import { User, Player } from "@shared/schema";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 
 interface TeamStatsProps {
   teams: User[];
+  players?: Player[];
   currentBidderId?: number | null;
 }
 
@@ -13,9 +14,14 @@ const formatCurrency = (amount: number) => {
   return `₹${amount.toLocaleString()}`;
 };
 
-export function TeamStats({ teams, currentBidderId }: TeamStatsProps) {
+export function TeamStats({ teams, players = [], currentBidderId }: TeamStatsProps) {
   // Only show captains (role = captain)
   const captains = teams.filter(u => u.role === 'captain');
+  
+  // Get squad for a team
+  const getTeamSquad = (teamId: number) => {
+    return players.filter(p => p.soldToUserId === teamId && p.status === 'sold');
+  };
 
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full">
@@ -53,6 +59,18 @@ export function TeamStats({ teams, currentBidderId }: TeamStatsProps) {
                 </div>
                 <Progress value={pursePercentage} className="h-1.5 bg-white/10" indicatorClassName="bg-accent" />
               </div>
+
+              {/* Squad List */}
+              {getTeamSquad(team.id).length > 0 && (
+                <div className="pt-2 border-t border-white/10">
+                  <p className="text-xs text-muted-foreground font-tech uppercase mb-1">Squad</p>
+                  <div className="space-y-0.5">
+                    {getTeamSquad(team.id).map(player => (
+                      <p key={player.id} className="text-sm text-white/80 font-medium">{player.name}</p>
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
           </Card>
         );

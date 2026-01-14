@@ -1,5 +1,5 @@
 import { useAuctionSocket } from "@/hooks/use-websocket";
-import { useTeams } from "@/hooks/use-auction-data";
+import { useTeams, usePlayers } from "@/hooks/use-auction-data";
 import { PlayerCard } from "@/components/player-card";
 import { TeamStats } from "@/components/team-stats";
 import { LiveTimer } from "@/components/live-timer";
@@ -9,6 +9,7 @@ import { motion } from "framer-motion";
 export default function Home() {
   const { auctionState, isConnected } = useAuctionSocket();
   const { data: teams } = useTeams();
+  const { data: players } = usePlayers();
 
   const activePlayer = auctionState?.activePlayer || null;
   const currentBidder = teams?.find(t => t.id === auctionState?.currentBidderId);
@@ -51,7 +52,7 @@ export default function Home() {
 
         {/* Team Stats Strip */}
         <div className="w-full max-w-7xl">
-           <TeamStats teams={teams || []} currentBidderId={auctionState?.currentBidderId} />
+           <TeamStats teams={teams || []} players={players || []} currentBidderId={auctionState?.currentBidderId} />
         </div>
 
       </main>
