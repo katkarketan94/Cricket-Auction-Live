@@ -55,13 +55,15 @@ export function PlayerCard({ player, currentBid, currentBidder, isSold }: Player
         <div className="absolute bottom-0 left-0 w-96 h-96 bg-accent/5 rounded-full blur-[100px] translate-y-1/2 -translate-x-1/2" />
 
         <div className="relative z-10 p-6 md:p-8">
-          {/* Top Section: Scorecard Style - Large Image + Compact Stats */}
-          <div className="flex flex-col md:flex-row gap-4 mb-6 items-start">
-            {/* Player Image - Larger */}
-            <div className="flex-shrink-0">
-              <div className="relative group">
-                <div className="absolute -inset-1 bg-gradient-to-r from-amber-500 to-orange-500 rounded-lg blur opacity-30"></div>
-                <div className="relative w-56 h-72 md:w-72 md:h-80 rounded-lg overflow-hidden border-4 border-amber-500/50 bg-slate-800 shadow-2xl">
+          {/* Main Layout: LHS (Photo + Bid) | RHS (Fact Sheet) */}
+          <div className="flex flex-col md:flex-row gap-4">
+            
+            {/* LHS: 80% Photo + 20% Bid */}
+            <div className="flex flex-col gap-3 md:w-[45%]">
+              {/* Player Image - 80% */}
+              <div className="relative group flex-1">
+                <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-lg blur opacity-30"></div>
+                <div className="relative w-full h-64 md:h-72 rounded-lg overflow-hidden border-4 border-cyan-500/50 bg-slate-800 shadow-2xl">
                   {player.imageUrl ? (
                     <img src={player.imageUrl} alt={player.name} className="w-full h-full object-cover" />
                   ) : (
@@ -71,35 +73,53 @@ export function PlayerCard({ player, currentBid, currentBidder, isSold }: Player
                   )}
                 </div>
               </div>
+              
+              {/* Bid Amount - 20% */}
+              <div className="bg-white/5 rounded-xl p-4 border border-white/5 backdrop-blur-sm">
+                <span className="text-xs font-tech uppercase text-primary tracking-wider block mb-1">Current Bid</span>
+                <motion.div 
+                  key={currentBid}
+                  initial={{ scale: 1.2, color: "#22d3ee" }}
+                  animate={{ scale: 1, color: "#ffffff" }}
+                  className="text-3xl md:text-4xl font-display font-bold tabular-nums"
+                >
+                  ₹ {(currentBid || 0).toLocaleString()}
+                </motion.div>
+                {currentBidder && (
+                  <div className="text-xs text-cyan-400 mt-1 font-tech uppercase">
+                    Leading: {currentBidder.teamName || currentBidder.username}
+                  </div>
+                )}
+              </div>
             </div>
             
-            {/* Scorecard Stats - Compact (60% of image height) */}
-            <div className="flex-1 self-center">
-              <div className="bg-gradient-to-br from-amber-400 via-amber-500 to-orange-500 rounded-lg p-1 shadow-xl">
-                <div className="bg-gradient-to-br from-amber-300 to-amber-400 rounded-md p-3">
+            {/* RHS: Full Fact Sheet */}
+            <div className="flex-1 md:w-[55%]">
+              <div className="bg-gradient-to-br from-cyan-500 via-blue-500 to-indigo-600 rounded-lg p-1 shadow-xl h-full">
+                <div className="bg-gradient-to-br from-cyan-400 to-blue-500 rounded-md p-4 h-full flex flex-col">
                   {/* Player Name Header */}
-                  <div className="bg-amber-500/80 rounded-md py-1.5 px-3 mb-2 text-center">
+                  <div className="bg-blue-600/80 rounded-md py-2 px-4 mb-3 text-center">
                     <h2 className="text-xl md:text-2xl font-display font-bold tracking-wider text-white uppercase drop-shadow-md">
                       {player.name}
                     </h2>
                   </div>
                   
-                  {/* Stats Table - Compact */}
-                  <div className="space-y-0.5 text-xs md:text-sm">
-                    <div className="flex justify-between items-center py-0.5 border-b border-amber-600/30">
-                      <span className="font-bold text-amber-900 uppercase tracking-wide">Category</span>
-                      <span className="font-bold text-slate-800">{player.category}</span>
+                  {/* Stats Table */}
+                  <div className="space-y-1 text-sm flex-1">
+                    <div className="flex justify-between items-center py-1.5 border-b border-blue-700/30">
+                      <span className="font-bold text-blue-900 uppercase tracking-wide">Category</span>
+                      <span className="font-bold text-white">{player.category}</span>
                     </div>
-                    <div className="flex justify-between items-center py-0.5 border-b border-amber-600/30">
-                      <span className="font-bold text-amber-900 uppercase tracking-wide">Base Price</span>
-                      <span className="font-bold text-slate-800">{formatCurrency(player.basePrice)}</span>
+                    <div className="flex justify-between items-center py-1.5 border-b border-blue-700/30">
+                      <span className="font-bold text-blue-900 uppercase tracking-wide">Base Price</span>
+                      <span className="font-bold text-white">{formatCurrency(player.basePrice)}</span>
                     </div>
                     {player.facts && (
                       <>
-                        {player.facts.split('.').filter(f => f.trim()).slice(0, 2).map((fact, idx) => (
-                          <div key={idx} className="flex justify-between items-center py-0.5 border-b border-amber-600/30 last:border-b-0">
-                            <span className="font-bold text-amber-900 uppercase tracking-wide text-[10px]">Fact {idx + 1}</span>
-                            <span className="font-semibold text-slate-800 text-right text-[10px] max-w-[65%]">{fact.trim()}</span>
+                        {player.facts.split('.').filter(f => f.trim()).slice(0, 4).map((fact, idx) => (
+                          <div key={idx} className="flex justify-between items-center py-1.5 border-b border-blue-700/30 last:border-b-0">
+                            <span className="font-bold text-blue-900 uppercase tracking-wide text-xs">Fact {idx + 1}</span>
+                            <span className="font-semibold text-white text-right text-xs max-w-[65%]">{fact.trim()}</span>
                           </div>
                         ))}
                       </>
@@ -108,28 +128,6 @@ export function PlayerCard({ player, currentBid, currentBidder, isSold }: Player
                 </div>
               </div>
             </div>
-          </div>
-
-          {/* Bottom Section: Bid Info */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white/5 rounded-xl p-6 border border-white/5 backdrop-blur-sm">
-              <span className="text-sm font-tech uppercase text-primary tracking-wider block mb-2">Current Bid</span>
-              <motion.div 
-                key={currentBid}
-                initial={{ scale: 1.2, color: "#fbbf24" }}
-                animate={{ scale: 1, color: "#ffffff" }}
-                className="text-5xl md:text-6xl font-display font-bold tabular-nums neon-text"
-              >
-                ₹ {(currentBid || 0).toLocaleString()}
-              </motion.div>
-            </div>
-
-            {currentBidder && (
-              <div className="flex items-center justify-between bg-primary/20 rounded-lg p-4 border border-primary/30 animate-pulse">
-                <span className="text-sm font-tech uppercase text-primary-foreground/80">Leading Team</span>
-                <span className="text-xl font-display font-bold text-white uppercase">{currentBidder.teamName || currentBidder.username}</span>
-              </div>
-            )}
           </div>
         </div>
 
