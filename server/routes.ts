@@ -13,6 +13,8 @@ let auctionState: AuctionState = {
   currentBidderId: null,
   timer: 0,
   isPaused: true,
+  playersSoldCount: 0,
+  blockedCaptainId: null,
 };
 
 // DEBUG MODE: Auto-cycle through players for testing
@@ -42,6 +44,8 @@ async function autoStartNextPlayer(wss: WebSocketServer) {
       currentBidderId: null,
       timer: DEBUG_TIMER_SECONDS,
       isPaused: false,
+      playersSoldCount: auctionState.playersSoldCount,
+      blockedCaptainId: null, // Reset block for new player
     };
     broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
     broadcast(wss, 'REFRESH_DATA', {});
@@ -116,6 +120,12 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           if (!auctionState.activePlayer || auctionState.isPaused || auctionState.timer === 0) return;
           if (amount <= auctionState.currentBid) return; // Bid must be higher
           
+          // Check if bidder is blocked by STOP power
+          if (auctionState.blockedCaptainId === bidderId) {
+            console.log(`[STOP] Captain ${bidderId} is blocked from bidding`);
+            return;
+          }
+          
           // Check if bidder has funds
           const bidder = await storage.getUser(bidderId);
           if (!bidder || bidder.purse < amount) return;
@@ -143,6 +153,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 currentBidderId: null,
                 timer: DEBUG_TIMER_SECONDS,
                 isPaused: false,
+                playersSoldCount: auctionState.playersSoldCount,
+                blockedCaptainId: null, // Reset block for new player
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'REFRESH_DATA', {}); 
@@ -169,14 +181,26 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
 
               // 2. Mark player sold
               await storage.updatePlayerStatus(soldPlayer.id, 'sold', soldPrice, winnerId);
+              
+              // 3. Check for Shocker and grant to winner
+              if (soldPlayer.hasShocker && soldPlayer.shockerType && winner) {
+                await storage.grantShocker(winnerId, soldPlayer.shockerType);
+                broadcast(wss, 'SHOCKER_REVEALED', { 
+                  playerId: soldPlayer.id, 
+                  shockerType: soldPlayer.shockerType,
+                  winnerId 
+                });
+              }
 
-              // 3. Reset state
+              // 3. Reset state and increment sold count
               auctionState = {
                 activePlayer: null,
                 currentBid: 0,
                 currentBidderId: null,
                 timer: 0,
                 isPaused: true,
+                playersSoldCount: auctionState.playersSoldCount + 1,
+                blockedCaptainId: null,
               };
               
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
@@ -198,6 +222,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 currentBidderId: null,
                 timer: 0,
                 isPaused: true,
+                playersSoldCount: auctionState.playersSoldCount,
+                blockedCaptainId: null,
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'REFRESH_DATA', {});
@@ -221,9 +247,50 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               currentBidderId: null,
               timer: 0,
               isPaused: true,
+              playersSoldCount: 0,
+              blockedCaptainId: null,
             };
             broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
             broadcast(wss, 'REFRESH_DATA', {});
+          }
+          // POWER: STOP - Block a captain from bidding on current player
+          else if (action === 'STOP_CAPTAIN') {
+            const { blockerId, targetCaptainId } = message.payload;
+            const blocker = await storage.getUser(blockerId);
+            if (blocker && !blocker.stopUsed && auctionState.activePlayer) {
+              // Mark STOP as used
+              await storage.updateUserStopUsed(blockerId, true);
+              auctionState.blockedCaptainId = targetCaptainId;
+              broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+              broadcast(wss, 'POWER_USED', { power: 'STOP', blockerId, targetCaptainId });
+              broadcast(wss, 'REFRESH_DATA', {});
+            }
+          }
+          // POWER: STEAL - Steal a sold player
+          else if (action === 'STEAL_PLAYER') {
+            const { stealerId, playerId, originalOwnerId } = message.payload;
+            const stealer = await storage.getUser(stealerId);
+            const player = await storage.getPlayer(playerId);
+            
+            if (stealer && player && !stealer.stealUsed && player.status === 'sold' && auctionState.playersSoldCount >= 10) {
+              const stealCost = Math.max((player.soldPrice || 0) - 25000, 0);
+              const compensation = stealCost;
+              
+              // Deduct from stealer
+              await storage.updateUserPurse(stealerId, stealer.purse - stealCost);
+              // Compensate original owner
+              const originalOwner = await storage.getUser(originalOwnerId);
+              if (originalOwner) {
+                await storage.updateUserPurse(originalOwnerId, originalOwner.purse + compensation);
+              }
+              // Transfer player
+              await storage.updatePlayerSoldTo(playerId, stealerId);
+              // Mark STEAL as used
+              await storage.updateUserStealUsed(stealerId, true);
+              
+              broadcast(wss, 'POWER_USED', { power: 'STEAL', stealerId, playerId, originalOwnerId });
+              broadcast(wss, 'REFRESH_DATA', {});
+            }
           }
         }
 
@@ -257,16 +324,16 @@ export async function seed() {
     await storage.createUser({ username: "admin", password: pwd, role: "admin", isAdmin: true, purse: 0 });
 
     // Create 4 Captains
-    await storage.createUser({ username: "csk", password: pwd, role: "captain", teamName: "Chennai Super Kings", purse: 100000 });
-    await storage.createUser({ username: "mi", password: pwd, role: "captain", teamName: "Mumbai Indians", purse: 100000 });
-    await storage.createUser({ username: "rcb", password: pwd, role: "captain", teamName: "Royal Challengers", purse: 100000 });
-    await storage.createUser({ username: "kkr", password: pwd, role: "captain", teamName: "Kolkata Knight Riders", purse: 100000 });
+    await storage.createUser({ username: "csk", password: pwd, role: "captain", teamName: "Chennai Super Kings", purse: 1000000 });
+    await storage.createUser({ username: "mi", password: pwd, role: "captain", teamName: "Mumbai Indians", purse: 1000000 });
+    await storage.createUser({ username: "rcb", password: pwd, role: "captain", teamName: "Royal Challengers", purse: 1000000 });
+    await storage.createUser({ username: "kkr", password: pwd, role: "captain", teamName: "Kolkata Knight Riders", purse: 1000000 });
 
     // Create Players - Only 3 star players with images
     const playersList = [
-      { name: "Virat Kohli", category: "Batsman", basePrice: 2000, imageUrl: "/player-images/virat-kohli.png" },
-      { name: "Rohit Sharma", category: "Batsman", basePrice: 2000, imageUrl: "/player-images/rohit-sharma.png" },
-      { name: "Jasprit Bumrah", category: "Bowler", basePrice: 2000, imageUrl: "/player-images/jasprit-bumrah.png" },
+      { name: "Virat Kohli", category: "Batsman", basePrice: 20000, imageUrl: "/player-images/virat-kohli.png" },
+      { name: "Rohit Sharma", category: "Batsman", basePrice: 20000, imageUrl: "/player-images/rohit-sharma.png" },
+      { name: "Jasprit Bumrah", category: "Bowler", basePrice: 20000, imageUrl: "/player-images/jasprit-bumrah.png" },
     ];
 
     for (const p of playersList) {

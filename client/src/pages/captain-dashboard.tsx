@@ -6,15 +6,15 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useLocation } from "wouter";
 import { useState, useEffect } from "react";
-import { LogOut, HandCoins, AlertTriangle, Plus, Minus, Users, Trophy } from "lucide-react";
+import { LogOut, HandCoins, AlertTriangle, Plus, Minus, Users, Trophy, Shield, Zap, Ban } from "lucide-react";
 import { LiveTimer } from "@/components/live-timer";
 
-const BID_INCREMENT = 500;
+const BID_INCREMENT = 5000;
 
 export default function CaptainDashboard() {
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
-  const { auctionState, sendBid, isConnected, lastSoldEvent } = useAuctionSocket();
+  const { auctionState, sendBid, sendAdminAction, isConnected, lastSoldEvent } = useAuctionSocket();
   const { data: teams } = useTeams();
   const { data: players } = usePlayers();
   const [bidAmount, setBidAmount] = useState(BID_INCREMENT);
@@ -71,7 +71,8 @@ export default function CaptainDashboard() {
 
   const canAfford = bidAmount <= purse;
   const isValidBid = bidAmount >= minBid && bidAmount <= maxBid;
-  const canBid = isConnected && activePlayer && !isMyBid && !auctionState?.isPaused && canAfford && isValidBid;
+  const isBlocked = auctionState?.blockedCaptainId === user.id;
+  const canBid = isConnected && activePlayer && !isMyBid && !auctionState?.isPaused && canAfford && isValidBid && !isBlocked;
 
   const handleBid = () => {
     if (canBid && user) {
@@ -163,6 +164,69 @@ export default function CaptainDashboard() {
               No players acquired yet
             </div>
           )}
+        </Card>
+
+        {/* Powers Section */}
+        <Card className="bg-slate-900/50 border-white/10 p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <Zap className="w-4 h-4 text-amber-400" />
+            <h3 className="font-display text-sm uppercase tracking-wider text-white">Powers</h3>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {/* STOP Power */}
+            <ShinyButton
+              variant="outline"
+              size="sm"
+              className={`${myTeam?.stopUsed ? 'opacity-50' : 'border-red-500/50 text-red-400'}`}
+              disabled={!activePlayer || myTeam?.stopUsed || auctionState?.isPaused}
+              onClick={() => {
+                const otherCaptains = teams?.filter(t => t.role === 'captain' && t.id !== user.id);
+                if (otherCaptains && otherCaptains.length > 0) {
+                  const target = otherCaptains[0];
+                  sendAdminAction('STOP_CAPTAIN', { blockerId: user.id, targetCaptainId: target.id });
+                }
+              }}
+              data-testid="button-stop-power"
+            >
+              <Ban className="w-4 h-4 mr-1" />
+              STOP {myTeam?.stopUsed ? '(Used)' : ''}
+            </ShinyButton>
+
+            {/* STEAL Power - only after 10 players */}
+            <ShinyButton
+              variant="outline"
+              size="sm"
+              className={`${myTeam?.stealUsed || (auctionState?.playersSoldCount || 0) < 10 ? 'opacity-50' : 'border-purple-500/50 text-purple-400'}`}
+              disabled={myTeam?.stealUsed || (auctionState?.playersSoldCount || 0) < 10}
+              data-testid="button-steal-power"
+            >
+              <Shield className="w-4 h-4 mr-1" />
+              STEAL {myTeam?.stealUsed ? '(Used)' : (auctionState?.playersSoldCount || 0) < 10 ? `(${10 - (auctionState?.playersSoldCount || 0)} more)` : ''}
+            </ShinyButton>
+          </div>
+          
+          {/* Show if blocked */}
+          {auctionState?.blockedCaptainId === user.id && (
+            <div className="mt-2 bg-red-500/20 border border-red-500/50 rounded-lg p-2 text-center">
+              <span className="text-red-400 text-xs font-bold uppercase">You are BLOCKED from bidding on this player!</span>
+            </div>
+          )}
+          
+          {/* Show special powers from shockers */}
+          <div className="mt-2 flex flex-wrap gap-1">
+            {myTeam?.hasFakeBid && !myTeam?.fakeBidUsed && (
+              <span className="bg-amber-500/20 text-amber-400 text-[10px] px-2 py-0.5 rounded-full uppercase font-bold">Fake Bid</span>
+            )}
+            {myTeam?.hasSealedBid && !myTeam?.sealedBidUsed && (
+              <span className="bg-blue-500/20 text-blue-400 text-[10px] px-2 py-0.5 rounded-full uppercase font-bold">Sealed Bid</span>
+            )}
+            {myTeam?.hasDiscount && (
+              <span className="bg-green-500/20 text-green-400 text-[10px] px-2 py-0.5 rounded-full uppercase font-bold">-₹20K Discount</span>
+            )}
+            {(myTeam?.salarySneezeRounds || 0) > 0 && (
+              <span className="bg-orange-500/20 text-orange-400 text-[10px] px-2 py-0.5 rounded-full uppercase font-bold">Salary Sneeze ({myTeam?.salarySneezeRounds})</span>
+            )}
+          </div>
         </Card>
 
         <div className="flex-1 flex flex-col justify-center gap-6">
@@ -266,6 +330,8 @@ export default function CaptainDashboard() {
               <span className="text-emerald-400">YOU LEAD {formatCurrency(currentBid)}</span>
             ) : !activePlayer ? (
               <span>WAITING...</span>
+            ) : isBlocked ? (
+              <span className="text-red-400">BLOCKED!</span>
             ) : !canAfford || !isValidBid ? (
               <span className="text-red-400">INVALID BID</span>
             ) : auctionState?.isPaused ? (

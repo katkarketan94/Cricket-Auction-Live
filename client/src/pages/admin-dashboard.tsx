@@ -134,7 +134,7 @@ export default function AdminDashboard() {
               </div>
 
               {/* Quick Stats */}
-              <div className="pt-4 border-t border-white/10 grid grid-cols-2 gap-4 text-center">
+              <div className="pt-4 border-t border-white/10 grid grid-cols-3 gap-4 text-center">
                 <div className="bg-white/5 p-3 rounded">
                   <div className="text-2xl font-bold font-display">{auctionState?.timer}s</div>
                   <div className="text-[10px] uppercase text-muted-foreground">Timer</div>
@@ -145,7 +145,22 @@ export default function AdminDashboard() {
                   </div>
                   <div className="text-[10px] uppercase text-muted-foreground">Current Bid</div>
                 </div>
+                <div className="bg-white/5 p-3 rounded">
+                  <div className="text-2xl font-bold font-display text-purple-400">
+                    {auctionState?.playersSoldCount || 0}
+                  </div>
+                  <div className="text-[10px] uppercase text-muted-foreground">Players Sold</div>
+                </div>
               </div>
+
+              {/* Power Status */}
+              {auctionState?.blockedCaptainId && (
+                <div className="bg-red-500/20 border border-red-500/50 rounded-lg p-3 text-center">
+                  <span className="text-red-400 text-sm font-bold uppercase">
+                    STOP Active: Captain {teams?.find(t => t.id === auctionState.blockedCaptainId)?.teamName} is blocked
+                  </span>
+                </div>
+              )}
 
               {/* Debug Mode Toggle */}
               <div className="pt-4 border-t border-white/10">

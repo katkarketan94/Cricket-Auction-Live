@@ -88,10 +88,76 @@ export class DatabaseStorage implements IStorage {
   }
 
   async resetAuction(): Promise<void> {
-    // Reset all players to available
-    await db.update(players).set({ status: 'available', soldPrice: null, soldToUserId: null });
-    // Reset all purses to 100000
-    await db.update(users).set({ purse: 100000 }).where(eq(users.role, 'captain'));
+    // Reset all players to available (including shocker flags)
+    await db.update(players).set({ 
+      status: 'available', 
+      soldPrice: null, 
+      soldToUserId: null,
+      hasShocker: false,
+      shockerType: null,
+    });
+    // Reset all purses and powers
+    await db.update(users).set({ 
+      purse: 1000000,
+      stealUsed: false,
+      stopUsed: false,
+      blockedForPlayerId: null,
+      hasFakeBid: false,
+      fakeBidUsed: false,
+      hasSealedBid: false,
+      sealedBidUsed: false,
+      sealedBidAmount: null,
+      sealedBidPlayerId: null,
+      hasDiscount: false,
+      salarySneezeRounds: 0,
+      hasRelieve: false,
+    }).where(eq(users.role, 'captain'));
+  }
+
+  // Power functions
+  async updateUserStopUsed(id: number, used: boolean): Promise<User> {
+    const [user] = await db.update(users)
+      .set({ stopUsed: used })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  async updateUserStealUsed(id: number, used: boolean): Promise<User> {
+    const [user] = await db.update(users)
+      .set({ stealUsed: used })
+      .where(eq(users.id, id))
+      .returning();
+    return user;
+  }
+
+  async updatePlayerSoldTo(playerId: number, newOwnerId: number): Promise<Player> {
+    const [player] = await db.update(players)
+      .set({ soldToUserId: newOwnerId })
+      .where(eq(players.id, playerId))
+      .returning();
+    return player;
+  }
+
+  // Shocker functions
+  async grantShocker(userId: number, shockerType: string): Promise<User> {
+    const updates: any = {};
+    if (shockerType === 'fake_bid') {
+      updates.hasFakeBid = true;
+    } else if (shockerType === 'sealed_bid') {
+      updates.hasSealedBid = true;
+    } else if (shockerType === 'discount') {
+      updates.hasDiscount = true;
+    } else if (shockerType === 'salary_sneeze') {
+      updates.salarySneezeRounds = 3;
+    } else if (shockerType === 'relieve') {
+      updates.hasRelieve = true;
+    }
+    const [user] = await db.update(users)
+      .set(updates)
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
   }
 }
 

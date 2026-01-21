@@ -154,6 +154,7 @@ export function useAuctionSocket() {
         'pause': 'PAUSE_RESUME',
         'resume': 'PAUSE_RESUME',
         'toggle_debug': 'TOGGLE_DEBUG',
+        'reset_auction': 'RESET_AUCTION',
       };
       const backendAction = actionMap[action] || action.toUpperCase();
       
@@ -164,12 +165,16 @@ export function useAuctionSocket() {
     }
   };
 
+  // Alias for captain power actions
+  const sendAdminAction = adminAction;
+
   return {
     isConnected,
     auctionState,
     debugMode,
     lastSoldEvent,
     sendBid,
-    adminAction
+    adminAction,
+    sendAdminAction,
   };
 }

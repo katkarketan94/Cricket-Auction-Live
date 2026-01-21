@@ -8,22 +8,45 @@ export const users = pgTable("users", {
   id: serial("id").primaryKey(),
   username: text("username").notNull().unique(),
   password: text("password").notNull(),
-  role: text("role", { enum: ["admin", "captain"] }).notNull(), // 'admin' or 'captain'
+  role: text("role", { enum: ["admin", "captain"] }).notNull(),
   teamName: text("team_name"),
-  purse: integer("purse").default(100000).notNull(),
+  purse: integer("purse").default(1000000).notNull(),
   isAdmin: boolean("is_admin").default(false).notNull(),
+  // Power: STEAL - can steal a sold player after player 10
+  stealUsed: boolean("steal_used").default(false).notNull(),
+  // Power: STOP - can block a rival captain from bidding
+  stopUsed: boolean("stop_used").default(false).notNull(),
+  blockedForPlayerId: integer("blocked_for_player_id"),
+  // Shocker: FAKE BID - one fake bid that doesn't reduce purse
+  hasFakeBid: boolean("has_fake_bid").default(false).notNull(),
+  fakeBidUsed: boolean("fake_bid_used").default(false).notNull(),
+  // Shocker: SEALED BID - hidden max bid
+  hasSealedBid: boolean("has_sealed_bid").default(false).notNull(),
+  sealedBidUsed: boolean("sealed_bid_used").default(false).notNull(),
+  sealedBidAmount: integer("sealed_bid_amount"),
+  sealedBidPlayerId: integer("sealed_bid_player_id"),
+  // Shocker: NEXT PLAYER DISCOUNT - 20000 off next purchase
+  hasDiscount: boolean("has_discount").default(false).notNull(),
+  // Shocker: SALARY CAP SNEEZE - 15000 increment for 3 players
+  salarySneezeRounds: integer("salary_sneeze_rounds").default(0).notNull(),
+  // Shocker: RELIEVE - release a player from squad
+  hasRelieve: boolean("has_relieve").default(false).notNull(),
 });
 
 export const players = pgTable("players", {
   id: serial("id").primaryKey(),
   name: text("name").notNull(),
-  category: text("category").notNull(), // Batsman, Bowler, All-rounder, Wicket-keeper
+  category: text("category").notNull(),
   basePrice: integer("base_price").notNull(),
   status: text("status", { enum: ["waiting", "current", "sold", "unsold", "available"] }).default("available").notNull(),
   soldPrice: integer("sold_price"),
   soldToUserId: integer("sold_to_user_id").references(() => users.id),
   imageUrl: text("image_url"),
-  facts: text("facts"), // Interesting facts about the player shown during auction
+  facts: text("facts"),
+  // Shocker system
+  hasShocker: boolean("has_shocker").default(false).notNull(),
+  shockerType: text("shocker_type", { enum: ["discount", "fake_bid", "sealed_bid", "relieve", "salary_sneeze"] }),
+  auctionOrder: integer("auction_order"), // Track auction sequence for "after 10 players" rule
 });
 
 // === SCHEMAS ===
@@ -56,4 +79,6 @@ export type AuctionState = {
   currentBidderId: number | null;
   timer: number;
   isPaused: boolean;
+  playersSoldCount: number; // Track how many players sold for STEAL availability
+  blockedCaptainId: number | null; // Captain blocked by STOP power for current player
 };

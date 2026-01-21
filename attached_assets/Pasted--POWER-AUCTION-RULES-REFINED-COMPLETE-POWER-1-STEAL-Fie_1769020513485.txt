@@ -1,0 +1,98 @@
+🏏 POWER AUCTION RULES – REFINED & COMPLETE
+🔥 POWER 1: STEAL
+Field	Refined Rule
+When It Can Be Used	After 10 players are auctioned. From Player 11 onward, STEAL becomes available for the rest of the auction.
+Who Can Use It	Any team (except the team that won the player).
+What It Does	Takes a sold player from another team.
+Key Rules & Constraints	• 1 STEAL per team for entire auction
+• Can be used only after SOLD announcement
+• Stealing team must match final bid
+• Stealing team pays max(final bid − ₹25,000, 0)
+• Original team receives max(final bid − ₹25,000, 0) as compensation
+• No counter-steal or re-steal of the same player allowed
+• If the stolen player had a Shocker, the Shocker does not transfer
+Captain UI Buttons	STEAL button appears on captain dashboard after Player 10
+Button disables permanently after use
+Auctioneer Controls	Auctioneer receives STEAL notification and manually reassigns player between teams in the system
+🚫 POWER 2: STOP (BID BLOCK)
+Field	Refined Rule
+When It Can Be Used	From the start of the auction, during live bidding
+Who Can Use It	Any team
+What It Does	Temporarily blocks one rival captain from bidding for the current player
+Key Rules & Constraints	• 1 STOP per team
+• Selected captain is out for the current player only
+• Blocked captain cannot place any bids for that player
+• STOP cannot be stacked or extended
+Captain UI Buttons	STOP button → select opposing captain
+Auctioneer Controls	Auctioneer manually enforces bid block and announces the STOP
+🎭 POWER 3: SHOCKERS (RANDOM POWERS)
+
+Shockers are random special effects assigned to select players.
+When a captain buys a Shocker-tagged player, one random Shocker is awarded.
+
+🎯 SHOCKER DISTRIBUTION RULES
+Rule	Description
+Availability	3–5 players are secretly tagged as Shocker Players
+Reveal	Shocker revealed only after player is SOLD
+Usage	Shockers are one-time use, unless specified
+Visibility	Publicly announced by auctioneer
+Transferability	Shockers do not transfer if player is stolen
+🎁 SHOCKER TYPES (REFINED)
+3A. NEXT PLAYER DISCOUNT
+Field	Rule
+When	Applies to the next player won by that captain
+Effect	₹20,000 discount on final bid
+Constraints	• Displayed price remains undiscounted
+• Actual purse deduction is discounted
+STEAL Interaction	If the discounted player is stolen, stealing team pays max(final bid − ₹25,000, 0)
+Captain UI	Discount token visible until next successful purchase
+Auctioneer Role	Announces discount and applies deduction manually
+3B. FAKE BID
+Field	Rule
+When	Anytime during live bidding
+Effect	Captain places one fake bid that does not reduce purse
+Constraints	• 1 fake bid per auction
+• Fake bid must follow increment rules
+Outcome	Auctioneer announces it was a fake bid
+Captain UI	Separate FAKE BID button
+Auctioneer Role	Confirms bid is fake and announces
+3C. SEALED BID
+Field	Rule
+When	During live bidding
+Effect	Captain submits a hidden maximum bid
+Logic	• If auction price stays below sealed bid → sealed bidder wins
+• If auction exceeds sealed bid → sealed bid becomes void
+Constraints	• One sealed bid per captain
+Captain UI	SEALED BID button → enter amount → lock
+Auctioneer Role	Sees sealed bid status and announces result
+3D. RELIEVE PLAYER
+Field	Rule
+When	During or after bidding (auctioneer-triggered)
+Effect	One owned player is released back into auction
+Constraints	• No refund of original purchase amount
+• Released player returns to pool
+Flow	Released player becomes next auction lot
+Auctioneer Role	Fully controlled by auctioneer
+3E. SALARY CAP SNEEZE (3×3 RULE)
+Field	Rule
+When	Applies immediately after activation
+Effect	For next 3 players, captain’s minimum bid increment = ₹15,000
+Constraints	• Applies only to that captain
+• Lasts exactly 3 rounds
+Captain UI	Bid buttons auto-adjust to higher increments
+Auctioneer Role	Announces activation and tracks rounds
+⚖️ GLOBAL GOVERNANCE RULES
+
+Each power or shocker:
+
+Is single-use unless stated otherwise
+
+Cannot be reversed
+
+Auctioneer has final authority on:
+
+Power enforcement
+
+Disputes
+
+Technical overrides
