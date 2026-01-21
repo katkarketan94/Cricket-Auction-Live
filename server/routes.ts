@@ -88,25 +88,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
       broadcast(wss, WS_EVENTS.TIMER_UPDATE, { timer: auctionState.timer });
 
       if (auctionState.timer === 0) {
-        // Timer expired - mark as unsold and auto-advance in debug mode
-        if (auctionState.activePlayer) {
-          await storage.updatePlayerStatus(auctionState.activePlayer.id, 'unsold');
-        }
-        
-        auctionState = {
-          activePlayer: null,
-          currentBid: 0,
-          currentBidderId: null,
-          timer: 0,
-          isPaused: true,
-        };
+        // Timer expired - pause auction and wait for admin to click Sold/Unsold
+        auctionState.isPaused = true;
         broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
-        broadcast(wss, 'REFRESH_DATA', {});
-        
-        // DEBUG: Auto-start next player after 3 seconds
-        if (DEBUG_AUTO_ADVANCE) {
-          setTimeout(() => autoStartNextPlayer(wss), 3000);
-        }
       }
     }
   }, 1000);
