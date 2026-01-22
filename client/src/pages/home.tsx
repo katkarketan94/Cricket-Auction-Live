@@ -24,7 +24,7 @@ export default function Home() {
           </div>
           <div>
             <h1 className="text-3xl font-display font-bold uppercase tracking-widest text-white leading-none">
-              TSMG Auction <span className="text-primary">2026</span>
+              TSMG Premier League <span className="text-primary">2026</span> Auction
             </h1>
             <p className="text-xs font-tech text-muted-foreground uppercase tracking-[0.2em]">Official Live Feed</p>
           </div>
