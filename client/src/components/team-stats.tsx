@@ -8,10 +8,10 @@ interface TeamStatsProps {
   currentBidderId?: number | null;
 }
 
-const formatCurrency = (amount: number) => {
-  if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(2)} Cr`;
-  if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)} L`;
-  return `₹${amount.toLocaleString()}`;
+const INITIAL_PURSE = 1000000; // ₹10,00,000
+
+const formatCurrencyAbsolute = (amount: number) => {
+  return `₹${amount.toLocaleString('en-IN')}`;
 };
 
 export function TeamStats({ teams, players = [], currentBidderId }: TeamStatsProps) {
@@ -27,7 +27,7 @@ export function TeamStats({ teams, players = [], currentBidderId }: TeamStatsPro
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 w-full">
       {captains.map((team) => {
         const isLeading = team.id === currentBidderId;
-        const pursePercentage = (team.purse / 10000000) * 100; // Assuming 10 Cr max for viz
+        const pursePercentage = (team.purse / INITIAL_PURSE) * 100;
 
         return (
           <Card 
@@ -55,7 +55,7 @@ export function TeamStats({ teams, players = [], currentBidderId }: TeamStatsPro
 
               <div className="space-y-1">
                 <div className="text-2xl font-display font-bold text-accent">
-                  {formatCurrency(team.purse)}
+                  {formatCurrencyAbsolute(team.purse)}
                 </div>
                 <Progress value={pursePercentage} className="h-1.5 bg-white/10" indicatorClassName="bg-accent" />
               </div>
