@@ -351,7 +351,7 @@ export async function seed() {
     await storage.createUser({ username: "admin", password: adminPwd, role: "admin", isAdmin: true, purse: 0 });
 
     // Create 4 Captains
-    await storage.createUser({ username: "sharuya", password: captainPwd, role: "captain", teamName: "Sharuya M", purse: 1000000 });
+    await storage.createUser({ username: "shaurya", password: captainPwd, role: "captain", teamName: "Shaurya M", purse: 1000000 });
     await storage.createUser({ username: "rahul", password: captainPwd, role: "captain", teamName: "Rahul J", purse: 1000000 });
     await storage.createUser({ username: "nikhil", password: captainPwd, role: "captain", teamName: "Nikhil B", purse: 1000000 });
     await storage.createUser({ username: "ritoban", password: captainPwd, role: "captain", teamName: "Ritoban B", purse: 1000000 });
