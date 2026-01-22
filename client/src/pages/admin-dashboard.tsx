@@ -4,11 +4,15 @@ import { usePlayers, useTeams } from "@/hooks/use-auction-data";
 import { ShinyButton } from "@/components/ui/shiny-button";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { PlayerCard } from "@/components/player-card";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Play, Pause, Gavel, SkipForward, LogOut, Bug, RotateCcw } from "lucide-react";
+import { Play, Pause, Gavel, SkipForward, LogOut, Bug, RotateCcw, Edit2, Check, X } from "lucide-react";
 import { Player } from "@shared/schema";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 export default function AdminDashboard() {
   const { user, logout } = useAuth();
@@ -16,12 +20,55 @@ export default function AdminDashboard() {
   const { auctionState, adminAction, isConnected, debugMode } = useAuctionSocket();
   const { data: players } = usePlayers();
   const { data: teams } = useTeams();
+  const { toast } = useToast();
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>("");
+  
+  // Edit sold player state
+  const [editingPlayerId, setEditingPlayerId] = useState<number | null>(null);
+  const [editPrice, setEditPrice] = useState<string>("");
+  const [editTeamId, setEditTeamId] = useState<string>("");
 
   const formatCurrency = (amount: number) => {
     if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(2)} Cr`;
     if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)} L`;
     return `₹${amount.toLocaleString()}`;
+  };
+  
+  // Mutation to update sold player
+  const updateSoldPlayer = useMutation({
+    mutationFn: async ({ playerId, newPrice, newTeamId }: { playerId: number, newPrice: number, newTeamId: number }) => {
+      return await apiRequest('PATCH', `/api/players/${playerId}/sold`, { newPrice, newTeamId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/players'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/teams'] });
+      setEditingPlayerId(null);
+      toast({ title: "Player updated", description: "Player details have been updated successfully" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update player", variant: "destructive" });
+    }
+  });
+  
+  const handleStartEdit = (player: Player) => {
+    setEditingPlayerId(player.id);
+    setEditPrice(player.soldPrice?.toString() || "");
+    setEditTeamId(player.soldToUserId?.toString() || "");
+  };
+  
+  const handleSaveEdit = () => {
+    if (!editingPlayerId || !editPrice || !editTeamId) return;
+    updateSoldPlayer.mutate({
+      playerId: editingPlayerId,
+      newPrice: parseInt(editPrice),
+      newTeamId: parseInt(editTeamId)
+    });
+  };
+  
+  const handleCancelEdit = () => {
+    setEditingPlayerId(null);
+    setEditPrice("");
+    setEditTeamId("");
   };
 
   if (!user || !user.isAdmin) {
@@ -209,6 +256,99 @@ export default function AdminDashboard() {
               currentBidder={teams?.find(t => t.id === auctionState?.currentBidderId)}
             />
           </div>
+        </div>
+
+        {/* Sold Players Management */}
+        <div className="lg:col-span-12">
+          <Card className="bg-secondary/20 border-white/10">
+            <CardHeader>
+              <CardTitle className="font-display text-lg tracking-wide uppercase text-white">Sold Players Management</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-2">
+                {players?.filter(p => p.status === 'sold').length === 0 ? (
+                  <p className="text-muted-foreground text-center py-4">No players sold yet</p>
+                ) : (
+                  <div className="grid gap-2">
+                    {players?.filter(p => p.status === 'sold').map((player) => {
+                      const team = teams?.find(t => t.id === player.soldToUserId);
+                      const isEditing = editingPlayerId === player.id;
+                      const captainTeams = teams?.filter(t => t.role === 'captain') || [];
+                      
+                      return (
+                        <div key={player.id} className="flex items-center gap-4 p-3 rounded-lg bg-black/20 border border-white/5">
+                          <div className="flex-1 min-w-0">
+                            <div className="font-bold text-white truncate">{player.name}</div>
+                            <div className="text-xs text-muted-foreground">{player.category}</div>
+                          </div>
+                          
+                          {isEditing ? (
+                            <>
+                              <div className="flex items-center gap-2">
+                                <label className="text-xs text-muted-foreground">Price:</label>
+                                <Input
+                                  type="number"
+                                  value={editPrice}
+                                  onChange={(e) => setEditPrice(e.target.value)}
+                                  className="w-28 h-8 text-sm bg-background"
+                                  data-testid={`input-edit-price-${player.id}`}
+                                />
+                              </div>
+                              <div className="flex items-center gap-2">
+                                <label className="text-xs text-muted-foreground">Team:</label>
+                                <Select value={editTeamId} onValueChange={setEditTeamId}>
+                                  <SelectTrigger className="w-40 h-8 bg-background" data-testid={`select-edit-team-${player.id}`}>
+                                    <SelectValue placeholder="Select team" />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {captainTeams.map((t) => (
+                                      <SelectItem key={t.id} value={t.id.toString()}>
+                                        {t.teamName}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              <ShinyButton 
+                                size="sm" 
+                                variant="gold" 
+                                onClick={handleSaveEdit}
+                                disabled={updateSoldPlayer.isPending}
+                                data-testid={`button-save-edit-${player.id}`}
+                              >
+                                <Check className="w-4 h-4" />
+                              </ShinyButton>
+                              <ShinyButton 
+                                size="sm" 
+                                variant="outline" 
+                                onClick={handleCancelEdit}
+                                data-testid={`button-cancel-edit-${player.id}`}
+                              >
+                                <X className="w-4 h-4" />
+                              </ShinyButton>
+                            </>
+                          ) : (
+                            <>
+                              <div className="text-emerald-400 font-bold">{formatCurrency(player.soldPrice || 0)}</div>
+                              <div className="text-cyan-400 text-sm">{team?.teamName || 'Unknown'}</div>
+                              <ShinyButton 
+                                size="sm" 
+                                variant="outline" 
+                                onClick={() => handleStartEdit(player)}
+                                data-testid={`button-edit-player-${player.id}`}
+                              >
+                                <Edit2 className="w-4 h-4" />
+                              </ShinyButton>
+                            </>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </CardContent>
+          </Card>
         </div>
 
       </main>

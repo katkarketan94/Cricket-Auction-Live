@@ -80,6 +80,32 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(player);
   });
 
+  // Admin: Update sold player details (price and team)
+  app.patch('/api/players/:id/sold', async (req, res) => {
+    if (!req.isAuthenticated() || !(req.user as any)?.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    const playerId = Number(req.params.id);
+    const { newPrice, newTeamId } = req.body;
+    
+    const player = await storage.getPlayer(playerId);
+    if (!player) return res.status(404).json({ message: "Player not found" });
+    if (player.status !== 'sold') return res.status(400).json({ message: "Player is not sold" });
+    
+    const updated = await storage.updateSoldPlayerDetails(
+      playerId, 
+      newPrice, 
+      newTeamId, 
+      player.soldToUserId, 
+      player.soldPrice
+    );
+    
+    // Broadcast refresh to update all clients
+    broadcast(wss, 'REFRESH_DATA', {});
+    
+    res.json(updated);
+  });
+
   // === WebSocket Server ===
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 

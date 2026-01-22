@@ -19,6 +19,7 @@ export interface IStorage {
   getAllPlayers(): Promise<Player[]>;
   createPlayer(player: InsertPlayer): Promise<Player>;
   updatePlayerStatus(id: number, status: string, soldPrice?: number, soldToId?: number): Promise<Player>;
+  updateSoldPlayerDetails(playerId: number, newPrice: number, newTeamId: number, oldTeamId: number | null, oldPrice: number | null): Promise<Player>;
   resetAuction(): Promise<void>; // For testing/reset
   
   sessionStore: session.Store;
@@ -83,6 +84,43 @@ export class DatabaseStorage implements IStorage {
         soldToUserId: soldToId || null 
       })
       .where(eq(players.id, id))
+      .returning();
+    return updated;
+  }
+
+  async updateSoldPlayerDetails(playerId: number, newPrice: number, newTeamId: number, oldTeamId: number | null, oldPrice: number | null): Promise<Player> {
+    // Refund old team if changing teams
+    if (oldTeamId && oldTeamId !== newTeamId && oldPrice) {
+      const oldTeam = await this.getUser(oldTeamId);
+      if (oldTeam) {
+        await this.updateUserPurse(oldTeamId, oldTeam.purse + oldPrice);
+      }
+    }
+    
+    // Adjust old team's purse for price difference if same team
+    if (oldTeamId === newTeamId && oldPrice) {
+      const team = await this.getUser(oldTeamId);
+      if (team) {
+        const priceDiff = oldPrice - newPrice;
+        await this.updateUserPurse(oldTeamId, team.purse + priceDiff);
+      }
+    }
+    
+    // Deduct from new team if changing teams
+    if (oldTeamId !== newTeamId) {
+      const newTeam = await this.getUser(newTeamId);
+      if (newTeam) {
+        await this.updateUserPurse(newTeamId, newTeam.purse - newPrice);
+      }
+    }
+    
+    // Update player
+    const [updated] = await db.update(players)
+      .set({ 
+        soldPrice: newPrice, 
+        soldToUserId: newTeamId 
+      })
+      .where(eq(players.id, playerId))
       .returning();
     return updated;
   }
