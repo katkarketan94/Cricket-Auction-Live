@@ -110,7 +110,7 @@ export function useAuctionSocket() {
           fireConfetti();
           toast({
             title: `${soldEvent.player.name} SOLD!`,
-            description: `Sold for ₹${soldEvent.price.toLocaleString()}`,
+            description: `Sold for ₹${soldEvent.price.toLocaleString('en-IN')}`,
           });
         }
 

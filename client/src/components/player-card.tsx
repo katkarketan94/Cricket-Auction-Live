@@ -12,9 +12,7 @@ interface PlayerCardProps {
 }
 
 const formatCurrency = (amount: number) => {
-  if (amount >= 10000000) return `₹ ${(amount / 10000000).toFixed(2)} Cr`;
-  if (amount >= 100000) return `₹ ${(amount / 100000).toFixed(1)} L`;
-  return `₹ ${amount.toLocaleString()}`;
+  return `₹${amount.toLocaleString('en-IN')}`;
 };
 
 export function PlayerCard({ player, currentBid, currentBidder, isSold }: PlayerCardProps) {
@@ -83,7 +81,7 @@ export function PlayerCard({ player, currentBid, currentBidder, isSold }: Player
                   animate={{ scale: 1, color: "#ffffff" }}
                   className="text-3xl md:text-4xl font-display font-bold tabular-nums"
                 >
-                  ₹ {(currentBid || 0).toLocaleString()}
+                  ₹{(currentBid || 0).toLocaleString('en-IN')}
                 </motion.div>
                 {currentBidder && (
                   <div className="text-xs text-cyan-400 mt-1 font-tech uppercase">

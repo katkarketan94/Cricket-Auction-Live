@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { PlayerCard } from "@/components/player-card";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Play, Pause, Gavel, SkipForward, LogOut, Bug, RotateCcw, Edit2, Check, X, Shield, Bell } from "lucide-react";
+import { Play, Pause, Gavel, SkipForward, LogOut, RotateCcw, Edit2, Check, X, Shield, Bell } from "lucide-react";
 import { Player } from "@shared/schema";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -17,7 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function AdminDashboard() {
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
-  const { auctionState, adminAction, isConnected, debugMode } = useAuctionSocket();
+  const { auctionState, adminAction, isConnected } = useAuctionSocket();
   const { data: players } = usePlayers();
   const { data: teams } = useTeams();
   const { toast } = useToast();
@@ -29,9 +29,7 @@ export default function AdminDashboard() {
   const [editTeamId, setEditTeamId] = useState<string>("");
 
   const formatCurrency = (amount: number) => {
-    if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(2)} Cr`;
-    if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)} L`;
-    return `₹${amount.toLocaleString()}`;
+    return `₹${amount.toLocaleString('en-IN')}`;
   };
   
   // Mutation to update sold player
@@ -94,7 +92,6 @@ export default function AdminDashboard() {
   const handleResume = () => adminAction('resume');
   const handleSold = () => adminAction('sold');
   const handleUnsold = () => adminAction('unsold');
-  const handleToggleDebug = () => adminAction('toggle_debug');
   const handleToggleStealMode = () => adminAction('toggle_steal_mode');
   const handleResetAuction = () => {
     if (confirm('Are you sure you want to reset all players to available? This will undo all sales.')) {
@@ -233,22 +230,6 @@ export default function AdminDashboard() {
                 </ShinyButton>
                 {auctionState?.stealModeActive && (
                   <p className="text-xs text-purple-400 text-center mt-2">Captains can now steal sold players!</p>
-                )}
-              </div>
-
-              {/* Debug Mode Toggle */}
-              <div className="pt-4 border-t border-white/10">
-                <ShinyButton 
-                  onClick={handleToggleDebug}
-                  variant={debugMode ? "destructive" : "outline"}
-                  className="w-full"
-                  data-testid="button-toggle-debug"
-                >
-                  <Bug className="w-4 h-4 mr-2" />
-                  {debugMode ? "DEBUG MODE ON - Click to Stop" : "Enable Debug Mode (Auto-Cycle)"}
-                </ShinyButton>
-                {debugMode && (
-                  <p className="text-xs text-amber-400 text-center mt-2">Players will auto-cycle every 120s</p>
                 )}
               </div>
 

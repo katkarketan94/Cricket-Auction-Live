@@ -81,9 +81,7 @@ export default function CaptainDashboard() {
   };
 
   const formatCurrency = (amount: number) => {
-    if (amount >= 10000000) return `₹${(amount / 10000000).toFixed(2)} Cr`;
-    if (amount >= 100000) return `₹${(amount / 100000).toFixed(1)} L`;
-    return `₹${amount.toLocaleString()}`;
+    return `₹${amount.toLocaleString('en-IN')}`;
   };
 
   return (
@@ -372,7 +370,7 @@ export default function CaptainDashboard() {
                     <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold text-lg">₹</span>
                     <Input
                       type="text"
-                      value={bidAmount.toLocaleString()}
+                      value={bidAmount.toLocaleString('en-IN')}
                       onChange={handleInputChange}
                       onBlur={handleInputBlur}
                       className="text-center text-xl font-display font-bold pl-8 h-12 bg-slate-900 border-white/20"
@@ -425,7 +423,7 @@ export default function CaptainDashboard() {
                 
                 <div className="flex justify-between items-center mt-2 text-xs text-muted-foreground">
                   <span>Min: {formatCurrency(minBid)}</span>
-                  <span>Increment: ₹{BID_INCREMENT.toLocaleString()}</span>
+                  <span>Increment: ₹{BID_INCREMENT.toLocaleString('en-IN')}</span>
                 </div>
                 
                 {!canAfford && (
