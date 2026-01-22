@@ -50,27 +50,9 @@ export default function Home() {
            />
         </div>
 
-        {/* Player Pool & Team Stats */}
-        <div className="w-full max-w-7xl grid grid-cols-1 lg:grid-cols-4 gap-6">
-          {/* Available Players Pool */}
-          <div className="lg:col-span-1 bg-slate-900/50 border border-white/10 rounded-xl p-4">
-            <h3 className="text-sm font-tech uppercase text-primary tracking-wider mb-3">Players Available</h3>
-            <div className="space-y-1 max-h-60 overflow-y-auto">
-              {(players || []).filter(p => p.status === 'available' || p.status === 'waiting').map(player => (
-                <div key={player.id} className="text-sm text-white/70 py-1 border-b border-white/5 last:border-0">
-                  {player.name}
-                </div>
-              ))}
-              {(players || []).filter(p => p.status === 'available' || p.status === 'waiting').length === 0 && (
-                <div className="text-xs text-muted-foreground text-center py-4">All players auctioned</div>
-              )}
-            </div>
-          </div>
-
-          {/* Team Stats Strip */}
-          <div className="lg:col-span-3">
-            <TeamStats teams={teams || []} players={players || []} currentBidderId={auctionState?.currentBidderId} />
-          </div>
+        {/* Team Stats Strip */}
+        <div className="w-full max-w-7xl">
+          <TeamStats teams={teams || []} players={players || []} currentBidderId={auctionState?.currentBidderId} />
         </div>
 
       </main>

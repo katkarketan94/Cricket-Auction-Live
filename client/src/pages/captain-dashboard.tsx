@@ -273,70 +273,82 @@ export default function CaptainDashboard() {
               </div>
 
               {/* Bid Controls - Bottom of Center Panel */}
-              <div className="mt-3 pt-3 border-t border-white/10">
-                <div className="flex items-center gap-2">
+              <div className="mt-auto pt-4 border-t border-white/10">
+                {/* Amount Selector Row */}
+                <div className="flex items-center gap-3 mb-4">
                   <ShinyButton 
-                    size="icon" 
+                    size="lg" 
                     variant="outline"
+                    className="h-14 w-14 shrink-0"
                     onClick={handleDecrement}
                     disabled={bidAmount <= minBid || auctionState?.isPaused}
                     data-testid="button-decrement"
                   >
-                    <Minus className="w-4 h-4" />
+                    <Minus className="w-6 h-6" />
                   </ShinyButton>
                   
                   <div className="flex-1 relative">
-                    <span className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground font-bold text-sm">₹</span>
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold text-xl">₹</span>
                     <Input
                       type="text"
                       value={bidAmount.toLocaleString()}
                       onChange={handleInputChange}
                       onBlur={handleInputBlur}
-                      className="text-center text-lg font-display font-bold pl-6 bg-slate-900 border-white/20"
+                      className="text-center text-2xl font-display font-bold pl-10 h-14 bg-slate-900 border-white/20"
                       disabled={auctionState?.isPaused}
                       data-testid="input-bid-amount"
                     />
                   </div>
                   
                   <ShinyButton 
-                    size="icon" 
+                    size="lg" 
                     variant="outline"
+                    className="h-14 w-14 shrink-0"
                     onClick={handleIncrement}
                     disabled={bidAmount >= maxBid || auctionState?.isPaused}
                     data-testid="button-increment"
                   >
-                    <Plus className="w-4 h-4" />
-                  </ShinyButton>
-
-                  <ShinyButton 
-                    size="sm"
-                    className="font-display tracking-wider" 
-                    variant={isMyBid ? "secondary" : "default"}
-                    disabled={!canBid}
-                    onClick={handleBid}
-                    data-testid="button-raise-bid"
-                  >
-                    {isMyBid ? (
-                      <span className="text-emerald-400">LEADING</span>
-                    ) : isBlocked ? (
-                      <span className="text-red-400">BLOCKED</span>
-                    ) : !canAfford || !isValidBid ? (
-                      <span className="text-red-400">INVALID</span>
-                    ) : auctionState?.isPaused ? (
-                      <span className="text-amber-400">PAUSED</span>
-                    ) : (
-                      <span>BID {formatCurrency(bidAmount)}</span>
-                    )}
+                    <Plus className="w-6 h-6" />
                   </ShinyButton>
                 </div>
+
+                {/* Large Bid Button */}
+                <ShinyButton 
+                  size="lg"
+                  className="w-full h-16 text-2xl font-display font-bold tracking-widest uppercase" 
+                  variant={isMyBid ? "secondary" : "default"}
+                  disabled={!canBid}
+                  onClick={handleBid}
+                  data-testid="button-raise-bid"
+                >
+                  {isMyBid ? (
+                    <span className="text-emerald-400 flex items-center gap-2">
+                      <Trophy className="w-6 h-6" /> LEADING
+                    </span>
+                  ) : isBlocked ? (
+                    <span className="text-red-400 flex items-center gap-2">
+                      <Ban className="w-6 h-6" /> BLOCKED
+                    </span>
+                  ) : !canAfford || !isValidBid ? (
+                    <span className="text-red-400">INVALID BID</span>
+                  ) : auctionState?.isPaused ? (
+                    <span className="text-amber-400 flex items-center gap-2">
+                      <Hourglass className="w-6 h-6" /> PAUSED
+                    </span>
+                  ) : (
+                    <span className="flex items-center gap-2">
+                      <HandCoins className="w-6 h-6" /> BID {formatCurrency(bidAmount)}
+                    </span>
+                  )}
+                </ShinyButton>
                 
-                <div className="flex justify-between items-center mt-1 text-[9px] text-muted-foreground">
+                <div className="flex justify-between items-center mt-2 text-xs text-muted-foreground">
                   <span>Min: {formatCurrency(minBid)}</span>
                   <span>Increment: ₹{BID_INCREMENT.toLocaleString()}</span>
                 </div>
                 
                 {!canAfford && (
-                  <p className="text-center text-[10px] text-red-500 font-bold uppercase mt-1">Exceeds purse</p>
+                  <p className="text-center text-sm text-red-500 font-bold uppercase mt-2">Exceeds purse limit!</p>
                 )}
               </div>
             </Card>
