@@ -4,6 +4,7 @@ import { useTeams, usePlayers } from "@/hooks/use-auction-data";
 import { ShinyButton } from "@/components/ui/shiny-button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLocation } from "wouter";
 import { useState, useEffect } from "react";
 import { LogOut, HandCoins, AlertTriangle, Plus, Minus, Users, Trophy, Shield, Zap, Ban, Hourglass } from "lucide-react";
@@ -18,6 +19,7 @@ export default function CaptainDashboard() {
   const { data: teams } = useTeams();
   const { data: players } = usePlayers();
   const [bidAmount, setBidAmount] = useState(BID_INCREMENT);
+  const [stopTargetId, setStopTargetId] = useState<number | null>(null);
 
   if (!user || user.role !== 'captain') {
     setLocation("/login");
@@ -171,25 +173,55 @@ export default function CaptainDashboard() {
               <Zap className="w-3 h-3 text-amber-400" />
               <h3 className="font-display text-xs uppercase tracking-wider text-white">Powers</h3>
             </div>
-            <div className="grid grid-cols-2 gap-1">
-              <ShinyButton
-                variant="outline"
-                size="sm"
-                className={`text-[10px] ${myTeam?.stopUsed ? 'opacity-50' : 'border-red-500/50 text-red-400'}`}
-                disabled={!activePlayer || myTeam?.stopUsed || auctionState?.isPaused}
-                onClick={() => {
-                  const otherCaptains = teams?.filter(t => t.role === 'captain' && t.id !== user.id);
-                  if (otherCaptains && otherCaptains.length > 0) {
-                    const target = otherCaptains[0];
-                    sendAdminAction('STOP_CAPTAIN', { blockerId: user.id, targetCaptainId: target.id });
-                  }
-                }}
-                data-testid="button-stop-power"
-              >
-                <Ban className="w-3 h-3 mr-0.5" />
-                STOP
-              </ShinyButton>
+            
+            {/* STOP Power with Target Selection */}
+            {!myTeam?.stopUsed && (
+              <div className="mb-2">
+                <div className="text-[9px] text-muted-foreground uppercase mb-1">Block Captain</div>
+                <div className="flex gap-1">
+                  <Select 
+                    value={stopTargetId?.toString() || ""} 
+                    onValueChange={(val) => setStopTargetId(Number(val))}
+                    disabled={!activePlayer || auctionState?.isPaused}
+                  >
+                    <SelectTrigger className="h-7 text-[10px] bg-slate-800 border-red-500/30 flex-1" data-testid="select-stop-target">
+                      <SelectValue placeholder="Select captain..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {teams?.filter(t => t.role === 'captain' && t.id !== user.id).map(captain => (
+                        <SelectItem key={captain.id} value={captain.id.toString()}>
+                          {captain.teamName || captain.username}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <ShinyButton
+                    variant="outline"
+                    size="sm"
+                    className={`text-[10px] border-red-500/50 text-red-400 shrink-0`}
+                    disabled={!activePlayer || !stopTargetId || auctionState?.isPaused}
+                    onClick={() => {
+                      if (stopTargetId) {
+                        sendAdminAction('STOP_CAPTAIN', { blockerId: user.id, targetCaptainId: stopTargetId });
+                        setStopTargetId(null);
+                      }
+                    }}
+                    data-testid="button-stop-power"
+                  >
+                    <Ban className="w-3 h-3 mr-0.5" />
+                    STOP
+                  </ShinyButton>
+                </div>
+              </div>
+            )}
+            
+            {myTeam?.stopUsed && (
+              <div className="mb-2 text-[10px] text-muted-foreground bg-white/5 rounded px-2 py-1 text-center">
+                STOP power used
+              </div>
+            )}
 
+            <div className="grid grid-cols-1 gap-1">
               <ShinyButton
                 variant="outline"
                 size="sm"
