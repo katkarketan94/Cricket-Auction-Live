@@ -229,72 +229,73 @@ export default function CaptainDashboard() {
         {/* Center - Active Player */}
         <div className="flex-1 flex flex-col min-h-0">
           {activePlayer ? (
-            <Card className="flex-1 bg-black/40 border-white/10 p-3 flex flex-col">
-              <div className="flex items-start gap-3 flex-1 min-h-0">
-                {/* Player Image */}
-                <div className="w-28 h-28 shrink-0 rounded-xl overflow-hidden border-2 border-white/10 bg-black shadow-xl relative">
+            <Card className="flex-1 bg-black/40 border-white/10 p-4 flex flex-col justify-between">
+              {/* Top Section: Player Image + Info */}
+              <div className="flex gap-4">
+                {/* Large Player Image */}
+                <div className="w-48 h-48 shrink-0 rounded-xl overflow-hidden border-2 border-white/10 bg-black shadow-xl relative">
                   {activePlayer.imageUrl ? (
                     <img src={activePlayer.imageUrl} className="w-full h-full object-cover" alt={activePlayer.name} />
                   ) : (
-                    <div className="w-full h-full flex items-center justify-center text-3xl font-display bg-slate-800">{activePlayer.name.charAt(0)}</div>
+                    <div className="w-full h-full flex items-center justify-center text-5xl font-display bg-slate-800">{activePlayer.name.charAt(0)}</div>
                   )}
                   {auctionState?.isPaused && (
-                    <div className="absolute inset-0 bg-black/70 flex items-center justify-center font-bold text-red-500 tracking-widest uppercase text-xs">Paused</div>
+                    <div className="absolute inset-0 bg-black/70 flex items-center justify-center font-bold text-red-500 tracking-widest uppercase text-sm">Paused</div>
                   )}
                 </div>
                 
-                {/* Player Info */}
-                <div className="flex-1 min-w-0">
-                  <h3 className="text-xl font-display font-bold text-white uppercase tracking-wide truncate" data-testid="text-player-name">
+                {/* Player Info - Vertical Stack */}
+                <div className="flex-1 flex flex-col justify-center">
+                  <h3 className="text-2xl font-display font-bold text-white uppercase tracking-wide" data-testid="text-player-name">
                     {activePlayer.name}
                   </h3>
-                  <p className="text-primary font-tech uppercase tracking-widest text-xs" data-testid="text-player-category">
+                  <p className="text-primary font-tech uppercase tracking-widest text-sm mb-4" data-testid="text-player-category">
                     {activePlayer.category}
                   </p>
                   
-                  <div className="grid grid-cols-3 gap-2 mt-2">
-                    <div className="bg-white/5 p-2 rounded border border-white/5">
-                      <div className="text-[9px] text-muted-foreground uppercase">Base</div>
-                      <div className="text-sm font-display font-bold text-primary" data-testid="text-base-price">
+                  <div className="grid grid-cols-3 gap-3">
+                    <div className="bg-white/5 p-3 rounded-lg border border-white/5">
+                      <div className="text-[10px] text-muted-foreground uppercase mb-1">Base Price</div>
+                      <div className="text-lg font-display font-bold text-primary" data-testid="text-base-price">
                         {formatCurrency(activePlayer.basePrice)}
                       </div>
                     </div>
-                    <div className="bg-white/5 p-2 rounded border border-white/5">
-                      <div className="text-[9px] text-muted-foreground uppercase">Current Bid</div>
-                      <div className="text-sm font-display font-bold text-white" data-testid="text-current-bid">
+                    <div className="bg-white/5 p-3 rounded-lg border border-white/5">
+                      <div className="text-[10px] text-muted-foreground uppercase mb-1">Current Bid</div>
+                      <div className="text-lg font-display font-bold text-white" data-testid="text-current-bid">
                         {formatCurrency(currentBid)}
                       </div>
                     </div>
-                    <div className="bg-white/5 p-2 rounded border border-white/5">
+                    <div className="bg-white/5 p-3 rounded-lg border border-white/5 flex flex-col justify-center">
                       <LiveTimer seconds={auctionState?.timer || 0} compact />
                     </div>
                   </div>
                 </div>
               </div>
 
-              {/* Bid Controls - Bottom of Center Panel */}
-              <div className="mt-auto pt-4 border-t border-white/10">
+              {/* Bottom Section: Bid Controls */}
+              <div className="pt-4 border-t border-white/10">
                 {/* Amount Selector Row */}
-                <div className="flex items-center gap-3 mb-4">
+                <div className="flex items-center gap-3 mb-3">
                   <ShinyButton 
                     size="lg" 
                     variant="outline"
-                    className="h-14 w-14 shrink-0"
+                    className="h-12 w-12 shrink-0"
                     onClick={handleDecrement}
                     disabled={bidAmount <= minBid || auctionState?.isPaused}
                     data-testid="button-decrement"
                   >
-                    <Minus className="w-6 h-6" />
+                    <Minus className="w-5 h-5" />
                   </ShinyButton>
                   
                   <div className="flex-1 relative">
-                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold text-xl">₹</span>
+                    <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground font-bold text-lg">₹</span>
                     <Input
                       type="text"
                       value={bidAmount.toLocaleString()}
                       onChange={handleInputChange}
                       onBlur={handleInputBlur}
-                      className="text-center text-2xl font-display font-bold pl-10 h-14 bg-slate-900 border-white/20"
+                      className="text-center text-xl font-display font-bold pl-8 h-12 bg-slate-900 border-white/20"
                       disabled={auctionState?.isPaused}
                       data-testid="input-bid-amount"
                     />
@@ -303,19 +304,19 @@ export default function CaptainDashboard() {
                   <ShinyButton 
                     size="lg" 
                     variant="outline"
-                    className="h-14 w-14 shrink-0"
+                    className="h-12 w-12 shrink-0"
                     onClick={handleIncrement}
                     disabled={bidAmount >= maxBid || auctionState?.isPaused}
                     data-testid="button-increment"
                   >
-                    <Plus className="w-6 h-6" />
+                    <Plus className="w-5 h-5" />
                   </ShinyButton>
                 </div>
 
                 {/* Large Bid Button */}
                 <ShinyButton 
                   size="lg"
-                  className="w-full h-16 text-2xl font-display font-bold tracking-widest uppercase" 
+                  className="w-full h-14 text-xl font-display font-bold tracking-widest uppercase" 
                   variant={isMyBid ? "secondary" : "default"}
                   disabled={!canBid}
                   onClick={handleBid}
@@ -323,21 +324,21 @@ export default function CaptainDashboard() {
                 >
                   {isMyBid ? (
                     <span className="text-emerald-400 flex items-center gap-2">
-                      <Trophy className="w-6 h-6" /> LEADING
+                      <Trophy className="w-5 h-5" /> LEADING
                     </span>
                   ) : isBlocked ? (
                     <span className="text-red-400 flex items-center gap-2">
-                      <Ban className="w-6 h-6" /> BLOCKED
+                      <Ban className="w-5 h-5" /> BLOCKED
                     </span>
                   ) : !canAfford || !isValidBid ? (
                     <span className="text-red-400">INVALID BID</span>
                   ) : auctionState?.isPaused ? (
                     <span className="text-amber-400 flex items-center gap-2">
-                      <Hourglass className="w-6 h-6" /> PAUSED
+                      <Hourglass className="w-5 h-5" /> PAUSED
                     </span>
                   ) : (
                     <span className="flex items-center gap-2">
-                      <HandCoins className="w-6 h-6" /> BID {formatCurrency(bidAmount)}
+                      <HandCoins className="w-5 h-5" /> BID {formatCurrency(bidAmount)}
                     </span>
                   )}
                 </ShinyButton>
@@ -348,7 +349,7 @@ export default function CaptainDashboard() {
                 </div>
                 
                 {!canAfford && (
-                  <p className="text-center text-sm text-red-500 font-bold uppercase mt-2">Exceeds purse limit!</p>
+                  <p className="text-center text-sm text-red-500 font-bold uppercase mt-1">Exceeds purse limit!</p>
                 )}
               </div>
             </Card>
