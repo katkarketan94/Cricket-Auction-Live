@@ -66,7 +66,9 @@ export function TeamStats({ teams, players = [], currentBidderId }: TeamStatsPro
                   <p className="text-xs text-muted-foreground font-tech uppercase mb-1">Squad</p>
                   <div className="space-y-0.5">
                     {getTeamSquad(team.id).map(player => (
-                      <p key={player.id} className="text-sm text-white/80 font-medium">{player.name}</p>
+                      <p key={player.id} className="text-sm text-white/80 font-medium">
+                        {player.name} {player.soldPrice ? `(${player.soldPrice.toLocaleString('en-IN')})` : ''}
+                      </p>
                     ))}
                   </div>
                 </div>
