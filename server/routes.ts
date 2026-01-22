@@ -344,16 +344,17 @@ async function hashPassword(password: string) {
 export async function seed() {
   const existingUsers = await storage.getAllUsers();
   if (existingUsers.length === 0) {
-    const pwd = await hashPassword("password123");
+    const adminPwd = await hashPassword("password123");
+    const captainPwd = await hashPassword("q123");
     
     // Create Admin
-    await storage.createUser({ username: "admin", password: pwd, role: "admin", isAdmin: true, purse: 0 });
+    await storage.createUser({ username: "admin", password: adminPwd, role: "admin", isAdmin: true, purse: 0 });
 
     // Create 4 Captains
-    await storage.createUser({ username: "csk", password: pwd, role: "captain", teamName: "Chennai Super Kings", purse: 1000000 });
-    await storage.createUser({ username: "mi", password: pwd, role: "captain", teamName: "Mumbai Indians", purse: 1000000 });
-    await storage.createUser({ username: "rcb", password: pwd, role: "captain", teamName: "Royal Challengers", purse: 1000000 });
-    await storage.createUser({ username: "kkr", password: pwd, role: "captain", teamName: "Kolkata Knight Riders", purse: 1000000 });
+    await storage.createUser({ username: "sharuya", password: captainPwd, role: "captain", teamName: "Sharuya M", purse: 1000000 });
+    await storage.createUser({ username: "rahul", password: captainPwd, role: "captain", teamName: "Rahul J", purse: 1000000 });
+    await storage.createUser({ username: "nikhil", password: captainPwd, role: "captain", teamName: "Nikhil B", purse: 1000000 });
+    await storage.createUser({ username: "ritoban", password: captainPwd, role: "captain", teamName: "Ritoban B", purse: 1000000 });
 
     // Create Players - Only 3 star players with images
     const playersList = [
