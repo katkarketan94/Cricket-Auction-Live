@@ -202,16 +202,32 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           else if (action === 'SOLD') {
             if (auctionState.activePlayer && auctionState.currentBidderId) {
               const soldPlayer = auctionState.activePlayer;
-              const soldPrice = auctionState.currentBid;
+              let soldPrice = auctionState.currentBid;
               const winnerId = auctionState.currentBidderId;
               
-              // 1. Deduct money from winner
+              // Check if winner has discount shocker - apply it BEFORE deducting
               const winner = await storage.getUser(winnerId);
+              let discountApplied = false;
+              if (winner && winner.hasDiscount) {
+                // Apply ₹20,000 discount
+                soldPrice = Math.max(soldPrice - 20000, 0);
+                discountApplied = true;
+                // Remove the discount token (it's been used)
+                await storage.clearDiscountShocker(winnerId);
+                broadcast(wss, 'DISCOUNT_APPLIED', { 
+                  captainId: winnerId, 
+                  originalPrice: auctionState.currentBid,
+                  discountedPrice: soldPrice,
+                  playerName: soldPlayer.name
+                });
+              }
+              
+              // 1. Deduct money from winner (with potential discount applied)
               if (winner) {
                 await storage.updateUserPurse(winner.id, winner.purse - soldPrice);
               }
 
-              // 2. Mark player sold
+              // 2. Mark player sold (with discounted price if applicable)
               await storage.updatePlayerStatus(soldPlayer.id, 'sold', soldPrice, winnerId);
               
               // 3. Check for Shocker and grant to winner

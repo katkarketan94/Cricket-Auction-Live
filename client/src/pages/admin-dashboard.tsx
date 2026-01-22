@@ -217,6 +217,42 @@ export default function AdminDashboard() {
                 </div>
               )}
 
+              {/* Captain Shocker Tokens Status */}
+              <div className="pt-4 border-t border-white/10">
+                <h4 className="text-xs uppercase text-muted-foreground mb-2 font-bold">Captain Tokens</h4>
+                <div className="space-y-2">
+                  {teams?.filter(t => t.role === 'captain').map(captain => (
+                    <div key={captain.id} className="bg-white/5 rounded p-2">
+                      <div className="text-xs font-bold text-white mb-1">{captain.teamName || captain.username}</div>
+                      <div className="flex flex-wrap gap-1">
+                        {captain.hasDiscount && (
+                          <span className="bg-green-500/20 text-green-400 text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border border-green-500/30">Next Player Discount</span>
+                        )}
+                        {captain.hasFakeBid && (
+                          <span className={`text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border ${captain.fakeBidUsed ? 'bg-gray-500/20 text-gray-400 border-gray-500/30 line-through' : 'bg-amber-500/20 text-amber-400 border-amber-500/30'}`}>
+                            Fake Bid {captain.fakeBidUsed && '(Used)'}
+                          </span>
+                        )}
+                        {captain.hasSealedBid && (
+                          <span className={`text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border ${captain.sealedBidUsed ? 'bg-gray-500/20 text-gray-400 border-gray-500/30 line-through' : 'bg-blue-500/20 text-blue-400 border-blue-500/30'}`}>
+                            Sealed {captain.sealedBidUsed && '(Used)'}
+                          </span>
+                        )}
+                        {(captain.salarySneezeRounds || 0) > 0 && (
+                          <span className="bg-orange-500/20 text-orange-400 text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border border-orange-500/30">Sneeze({captain.salarySneezeRounds})</span>
+                        )}
+                        {captain.hasRelieve && (
+                          <span className="bg-purple-500/20 text-purple-400 text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border border-purple-500/30">Relieve</span>
+                        )}
+                        {!captain.hasDiscount && !captain.hasFakeBid && !captain.hasSealedBid && (captain.salarySneezeRounds || 0) === 0 && !captain.hasRelieve && (
+                          <span className="text-[8px] text-muted-foreground italic">No tokens</span>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
               {/* Steal Mode Toggle */}
               <div className="pt-4 border-t border-white/10">
                 <ShinyButton 

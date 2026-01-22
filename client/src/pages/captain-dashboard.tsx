@@ -286,19 +286,22 @@ export default function CaptainDashboard() {
               </div>
             )}
             
-            {/* Shocker badges */}
+            {/* Shocker Tokens */}
             <div className="mt-1 flex flex-wrap gap-0.5">
               {myTeam?.hasFakeBid && !myTeam?.fakeBidUsed && (
-                <span className="bg-amber-500/20 text-amber-400 text-[8px] px-1 py-0.5 rounded-full uppercase font-bold">Fake Bid</span>
+                <span className="bg-amber-500/20 text-amber-400 text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border border-amber-500/30">Fake Bid</span>
               )}
               {myTeam?.hasSealedBid && !myTeam?.sealedBidUsed && (
-                <span className="bg-blue-500/20 text-blue-400 text-[8px] px-1 py-0.5 rounded-full uppercase font-bold">Sealed</span>
+                <span className="bg-blue-500/20 text-blue-400 text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border border-blue-500/30">Sealed</span>
               )}
               {myTeam?.hasDiscount && (
-                <span className="bg-green-500/20 text-green-400 text-[8px] px-1 py-0.5 rounded-full uppercase font-bold">-₹20K</span>
+                <span className="bg-green-500/20 text-green-400 text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border border-green-500/30" data-testid="token-next-player-discount">Next Player Discount</span>
               )}
               {(myTeam?.salarySneezeRounds || 0) > 0 && (
-                <span className="bg-orange-500/20 text-orange-400 text-[8px] px-1 py-0.5 rounded-full uppercase font-bold">Sneeze({myTeam?.salarySneezeRounds})</span>
+                <span className="bg-orange-500/20 text-orange-400 text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border border-orange-500/30">Sneeze({myTeam?.salarySneezeRounds})</span>
+              )}
+              {myTeam?.hasRelieve && (
+                <span className="bg-purple-500/20 text-purple-400 text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border border-purple-500/30">Relieve</span>
               )}
             </div>
           </Card>

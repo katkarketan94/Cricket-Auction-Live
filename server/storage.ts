@@ -201,6 +201,14 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return user;
   }
+
+  async clearDiscountShocker(userId: number): Promise<User> {
+    const [user] = await db.update(users)
+      .set({ hasDiscount: false })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
 }
 
 export const storage = new DatabaseStorage();
