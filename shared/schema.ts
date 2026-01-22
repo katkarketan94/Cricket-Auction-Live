@@ -83,4 +83,8 @@ export type AuctionState = {
   blockedCaptainId: number | null; // Captain blocked by STOP power for current player
   stealModeActive: boolean; // Admin-controlled: when true, captains can steal sold players
   adminNotification: string | null; // Notification message to display on admin dashboard
+  secondHighestBid: number; // Track second highest bid for fake bid forfeit
+  secondHighestBidderId: number | null; // Track second highest bidder
+  fakeBidActive: boolean; // Whether current leading bid is a fake bid
+  fakeBidCaptainId: number | null; // Captain who used fake bid on current auction
 };

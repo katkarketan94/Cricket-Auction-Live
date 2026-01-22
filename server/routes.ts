@@ -17,6 +17,10 @@ let auctionState: AuctionState = {
   blockedCaptainId: null,
   stealModeActive: false,
   adminNotification: null,
+  secondHighestBid: 0,
+  secondHighestBidderId: null,
+  fakeBidActive: false,
+  fakeBidCaptainId: null,
 };
 
 // DEBUG MODE: Auto-cycle through players for testing
@@ -50,6 +54,10 @@ async function autoStartNextPlayer(wss: WebSocketServer) {
       blockedCaptainId: null,
       stealModeActive: auctionState.stealModeActive,
       adminNotification: null,
+      secondHighestBid: 0,
+      secondHighestBidderId: null,
+      fakeBidActive: false,
+      fakeBidCaptainId: null,
     };
     broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
     broadcast(wss, 'REFRESH_DATA', {});
@@ -160,13 +168,60 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           const bidder = await storage.getUser(bidderId);
           if (!bidder || bidder.purse < amount) return;
 
+          // Track second-highest bid (before updating current bid)
+          if (auctionState.currentBidderId && auctionState.currentBidderId !== bidderId) {
+            auctionState.secondHighestBid = auctionState.currentBid;
+            auctionState.secondHighestBidderId = auctionState.currentBidderId;
+          }
+
           // Update State
           auctionState.currentBid = amount;
           auctionState.currentBidderId = bidderId;
           auctionState.timer = 15; // Reset timer to 15s on new bid (Broadcast style)
           
+          // Clear fake bid flag if someone else bids over the fake bid
+          if (auctionState.fakeBidActive && auctionState.fakeBidCaptainId !== bidderId) {
+            auctionState.fakeBidActive = false;
+            auctionState.adminNotification = null;
+          }
+          
           // Broadcast new state
           broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+        }
+        
+        // Handle FAKE BID from captain
+        if (message.type === 'FAKE_BID') {
+          const { bidderId, amount } = message.payload;
+          
+          // Validation
+          if (!auctionState.activePlayer || auctionState.isPaused || auctionState.timer === 0) return;
+          if (amount <= auctionState.currentBid) return;
+          
+          const bidder = await storage.getUser(bidderId);
+          if (!bidder || !bidder.hasFakeBid || bidder.fakeBidUsed) return;
+          
+          // Track second-highest bid (before updating current bid)
+          if (auctionState.currentBidderId && auctionState.currentBidderId !== bidderId) {
+            auctionState.secondHighestBid = auctionState.currentBid;
+            auctionState.secondHighestBidderId = auctionState.currentBidderId;
+          }
+          
+          // Mark fake bid as used
+          await storage.useFakeBid(bidderId);
+          
+          // Update state - bid appears normal to others
+          auctionState.currentBid = amount;
+          auctionState.currentBidderId = bidderId;
+          auctionState.timer = 15;
+          auctionState.fakeBidActive = true;
+          auctionState.fakeBidCaptainId = bidderId;
+          auctionState.adminNotification = `FAKE BID by ${bidder.teamName || bidder.username}!`;
+          
+          console.log(`[FAKE BID] Captain ${bidder.teamName} placed fake bid of ${amount}`);
+          
+          // Broadcast new state (admin will see notification)
+          broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+          broadcast(wss, 'REFRESH_DATA', {});
         }
 
         // Handle Admin Actions
@@ -187,6 +242,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 blockedCaptainId: null,
                 stealModeActive: auctionState.stealModeActive,
                 adminNotification: null,
+                secondHighestBid: 0,
+                secondHighestBidderId: null,
+                fakeBidActive: false,
+                fakeBidCaptainId: null,
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'REFRESH_DATA', {}); 
@@ -251,6 +310,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 blockedCaptainId: null,
                 stealModeActive: auctionState.stealModeActive,
                 adminNotification: null,
+                secondHighestBid: 0,
+                secondHighestBidderId: null,
+                fakeBidActive: false,
+                fakeBidCaptainId: null,
               };
               
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
@@ -276,6 +339,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 blockedCaptainId: null,
                 stealModeActive: auctionState.stealModeActive,
                 adminNotification: null,
+                secondHighestBid: 0,
+                secondHighestBidderId: null,
+                fakeBidActive: false,
+                fakeBidCaptainId: null,
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'REFRESH_DATA', {});
@@ -303,6 +370,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               blockedCaptainId: null,
               stealModeActive: false,
               adminNotification: null,
+              secondHighestBid: 0,
+              secondHighestBidderId: null,
+              fakeBidActive: false,
+              fakeBidCaptainId: null,
             };
             broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
             broadcast(wss, 'REFRESH_DATA', {});
@@ -361,6 +432,54 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               auctionState.adminNotification = `${stealer.teamName || stealer.username} stole ${player.name}!`;
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'POWER_USED', { power: 'STEAL', stealerId, playerId, originalOwnerId, stealerName: stealer.teamName || stealer.username, playerName: player.name });
+              broadcast(wss, 'REFRESH_DATA', {});
+            }
+          }
+          // ADMIN: Forfeit fake bid - sell to second highest bidder
+          else if (action === 'FORFEIT_FAKE_BID') {
+            if (auctionState.fakeBidActive && auctionState.activePlayer && auctionState.secondHighestBidderId) {
+              const soldPlayer = auctionState.activePlayer;
+              const soldPrice = auctionState.secondHighestBid;
+              const winnerId = auctionState.secondHighestBidderId;
+              
+              const winner = await storage.getUser(winnerId);
+              if (!winner) return;
+              
+              // 1. Update player status
+              await storage.updatePlayerStatus(soldPlayer.id, 'sold', soldPrice, winnerId);
+              
+              // 2. Deduct price from winner's purse
+              await storage.updateUserPurse(winnerId, winner.purse - soldPrice);
+              
+              // 3. Check for Shocker and grant to winner
+              if (soldPlayer.hasShocker && soldPlayer.shockerType) {
+                await storage.grantShocker(winnerId, soldPlayer.shockerType);
+                broadcast(wss, 'SHOCKER_REVEALED', { 
+                  playerId: soldPlayer.id, 
+                  shockerType: soldPlayer.shockerType,
+                  winnerId 
+                });
+              }
+              
+              // 4. Reset state
+              auctionState = {
+                activePlayer: null,
+                currentBid: 0,
+                currentBidderId: null,
+                timer: 0,
+                isPaused: true,
+                playersSoldCount: auctionState.playersSoldCount + 1,
+                blockedCaptainId: null,
+                stealModeActive: auctionState.stealModeActive,
+                adminNotification: `Fake bid forfeited! Player sold to second bidder.`,
+                secondHighestBid: 0,
+                secondHighestBidderId: null,
+                fakeBidActive: false,
+                fakeBidCaptainId: null,
+              };
+              
+              broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+              broadcast(wss, 'SOLD_ANIMATION', { player: soldPlayer, price: soldPrice, winnerId });
               broadcast(wss, 'REFRESH_DATA', {});
             }
           }

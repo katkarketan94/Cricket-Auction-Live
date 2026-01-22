@@ -176,6 +176,21 @@ export default function AdminDashboard() {
                 >
                   <Gavel className="w-5 h-5 mr-2" /> SOLD PLAYER
                 </ShinyButton>
+                
+                {/* Forfeit Fake Bid Button - only show when fake bid is active and there's a second bidder */}
+                {auctionState?.fakeBidActive && auctionState?.secondHighestBidderId && (
+                  <ShinyButton 
+                    onClick={() => adminAction('FORFEIT_FAKE_BID')} 
+                    variant="outline" 
+                    size="lg" 
+                    className="w-full mt-2 border-amber-500/50"
+                    data-testid="button-forfeit-fake-bid"
+                  >
+                    <span className="text-amber-400 flex items-center gap-2">
+                      🎭 FORFEIT FAKE BID - Sell to 2nd Bidder ({formatCurrency(auctionState.secondHighestBid)})
+                    </span>
+                  </ShinyButton>
+                )}
               </div>
 
               {/* Quick Stats */}

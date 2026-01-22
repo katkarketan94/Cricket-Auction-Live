@@ -209,6 +209,14 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return user;
   }
+
+  async useFakeBid(userId: number): Promise<User> {
+    const [user] = await db.update(users)
+      .set({ fakeBidUsed: true })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
 }
 
 export const storage = new DatabaseStorage();

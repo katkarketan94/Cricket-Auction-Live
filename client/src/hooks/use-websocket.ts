@@ -169,12 +169,22 @@ export function useAuctionSocket() {
   // Alias for captain power actions
   const sendAdminAction = adminAction;
 
+  const sendFakeBid = (amount: number, bidderId: number) => {
+    if (socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send(JSON.stringify({
+        type: 'FAKE_BID',
+        payload: { amount, bidderId }
+      }));
+    }
+  };
+
   return {
     isConnected,
     auctionState,
     debugMode,
     lastSoldEvent,
     sendBid,
+    sendFakeBid,
     adminAction,
     sendAdminAction,
   };

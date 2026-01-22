@@ -15,7 +15,7 @@ const BID_INCREMENT = 5000;
 export default function CaptainDashboard() {
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
-  const { auctionState, sendBid, sendAdminAction, isConnected, lastSoldEvent } = useAuctionSocket();
+  const { auctionState, sendBid, sendFakeBid, sendAdminAction, isConnected, lastSoldEvent } = useAuctionSocket();
   const { data: teams } = useTeams();
   const { data: players } = usePlayers();
   const [bidAmount, setBidAmount] = useState(BID_INCREMENT);
@@ -431,6 +431,26 @@ export default function CaptainDashboard() {
                 
                 {!canAfford && (
                   <p className="text-center text-sm text-red-500 font-bold uppercase mt-1">Exceeds purse limit!</p>
+                )}
+                
+                {/* Fake Bid Button - only show if captain has unused fake bid token */}
+                {myTeam?.hasFakeBid && !myTeam?.fakeBidUsed && !auctionState?.isPaused && auctionState?.timer > 0 && (
+                  <ShinyButton 
+                    size="lg"
+                    className="w-full h-12 text-lg font-display font-bold tracking-widest uppercase mt-3" 
+                    variant="outline"
+                    disabled={!canAfford || !isValidBid || isMyBid}
+                    onClick={() => {
+                      if (user) {
+                        sendFakeBid(bidAmount, user.id);
+                      }
+                    }}
+                    data-testid="button-fake-bid"
+                  >
+                    <span className="flex items-center gap-2 text-amber-400">
+                      🎭 FAKE BID {formatCurrency(bidAmount)}
+                    </span>
+                  </ShinyButton>
                 )}
               </div>
             </Card>
