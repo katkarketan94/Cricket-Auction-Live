@@ -169,9 +169,13 @@ export class DatabaseStorage implements IStorage {
     return user;
   }
 
-  async updatePlayerSoldTo(playerId: number, newOwnerId: number): Promise<Player> {
+  async updatePlayerSoldTo(playerId: number, newOwnerId: number, newSoldPrice?: number): Promise<Player> {
+    const updateData: any = { soldToUserId: newOwnerId };
+    if (newSoldPrice !== undefined) {
+      updateData.soldPrice = newSoldPrice;
+    }
     const [player] = await db.update(players)
-      .set({ soldToUserId: newOwnerId })
+      .set(updateData)
       .where(eq(players.id, playerId))
       .returning();
     return player;

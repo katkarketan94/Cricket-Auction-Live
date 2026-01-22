@@ -81,4 +81,6 @@ export type AuctionState = {
   isPaused: boolean;
   playersSoldCount: number; // Track how many players sold for STEAL availability
   blockedCaptainId: number | null; // Captain blocked by STOP power for current player
+  stealModeActive: boolean; // Admin-controlled: when true, captains can steal sold players
+  adminNotification: string | null; // Notification message to display on admin dashboard
 };

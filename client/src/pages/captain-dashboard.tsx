@@ -20,6 +20,7 @@ export default function CaptainDashboard() {
   const { data: players } = usePlayers();
   const [bidAmount, setBidAmount] = useState(BID_INCREMENT);
   const [stopTargetId, setStopTargetId] = useState<number | null>(null);
+  const [stealPlayerId, setStealPlayerId] = useState<number | null>(null);
 
   if (!user || user.role !== 'captain') {
     setLocation("/login");
@@ -221,18 +222,65 @@ export default function CaptainDashboard() {
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-1">
-              <ShinyButton
-                variant="outline"
-                size="sm"
-                className={`text-[10px] ${myTeam?.stealUsed || (auctionState?.playersSoldCount || 0) < 10 ? 'opacity-50' : 'border-purple-500/50 text-purple-400'}`}
-                disabled={myTeam?.stealUsed || (auctionState?.playersSoldCount || 0) < 10}
-                data-testid="button-steal-power"
-              >
-                <Shield className="w-3 h-3 mr-0.5" />
-                STEAL
-              </ShinyButton>
-            </div>
+            {/* STEAL Power with Player Selection */}
+            {auctionState?.stealModeActive && !myTeam?.stealUsed && (
+              <div className="mb-2">
+                <div className="text-[9px] text-muted-foreground uppercase mb-1">Steal Player (Cost: Bid - ₹25K)</div>
+                <div className="flex gap-1">
+                  <Select 
+                    value={stealPlayerId?.toString() || ""} 
+                    onValueChange={(val) => setStealPlayerId(Number(val))}
+                  >
+                    <SelectTrigger className="h-7 text-[10px] bg-slate-800 border-purple-500/30 flex-1" data-testid="select-steal-player">
+                      <SelectValue placeholder="Select player..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {players?.filter(p => p.status === 'sold' && p.soldToUserId !== user.id).map(player => {
+                        const stealCost = Math.max((player.soldPrice || 0) - 25000, 0);
+                        const canAfford = purse >= stealCost;
+                        return (
+                          <SelectItem 
+                            key={player.id} 
+                            value={player.id.toString()}
+                            disabled={!canAfford}
+                          >
+                            {player.name} - ₹{stealCost.toLocaleString('en-IN')} {!canAfford && '(can\'t afford)'}
+                          </SelectItem>
+                        );
+                      })}
+                    </SelectContent>
+                  </Select>
+                  <ShinyButton
+                    variant="outline"
+                    size="sm"
+                    className={`text-[10px] border-purple-500/50 text-purple-400 shrink-0`}
+                    disabled={!stealPlayerId}
+                    onClick={() => {
+                      if (stealPlayerId) {
+                        sendAdminAction('STEAL_PLAYER', { stealerId: user.id, playerId: stealPlayerId });
+                        setStealPlayerId(null);
+                      }
+                    }}
+                    data-testid="button-steal-power"
+                  >
+                    <Shield className="w-3 h-3 mr-0.5" />
+                    STEAL
+                  </ShinyButton>
+                </div>
+              </div>
+            )}
+            
+            {!auctionState?.stealModeActive && !myTeam?.stealUsed && (
+              <div className="mb-2 text-[10px] text-muted-foreground bg-white/5 rounded px-2 py-1 text-center">
+                STEAL waiting for admin activation
+              </div>
+            )}
+            
+            {myTeam?.stealUsed && (
+              <div className="mb-2 text-[10px] text-muted-foreground bg-white/5 rounded px-2 py-1 text-center">
+                STEAL power used
+              </div>
+            )}
             
             {isBlocked && (
               <div className="mt-1 bg-red-500/20 border border-red-500/50 rounded px-2 py-1 text-center">

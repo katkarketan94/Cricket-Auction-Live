@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { PlayerCard } from "@/components/player-card";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Play, Pause, Gavel, SkipForward, LogOut, Bug, RotateCcw, Edit2, Check, X } from "lucide-react";
+import { Play, Pause, Gavel, SkipForward, LogOut, Bug, RotateCcw, Edit2, Check, X, Shield, Bell } from "lucide-react";
 import { Player } from "@shared/schema";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -95,6 +95,7 @@ export default function AdminDashboard() {
   const handleSold = () => adminAction('sold');
   const handleUnsold = () => adminAction('unsold');
   const handleToggleDebug = () => adminAction('toggle_debug');
+  const handleToggleStealMode = () => adminAction('toggle_steal_mode');
   const handleResetAuction = () => {
     if (confirm('Are you sure you want to reset all players to available? This will undo all sales.')) {
       adminAction('reset_auction');
@@ -200,6 +201,16 @@ export default function AdminDashboard() {
                 </div>
               </div>
 
+              {/* Admin Notification Banner */}
+              {auctionState?.adminNotification && (
+                <div className="bg-amber-500/20 border border-amber-500/50 rounded-lg p-3 flex items-center gap-2">
+                  <Bell className="w-4 h-4 text-amber-400" />
+                  <span className="text-amber-400 text-sm font-bold uppercase">
+                    {auctionState.adminNotification}
+                  </span>
+                </div>
+              )}
+
               {/* Power Status */}
               {auctionState?.blockedCaptainId && (
                 <div className="bg-red-500/20 border border-red-500/50 rounded-lg p-3 text-center">
@@ -208,6 +219,22 @@ export default function AdminDashboard() {
                   </span>
                 </div>
               )}
+
+              {/* Steal Mode Toggle */}
+              <div className="pt-4 border-t border-white/10">
+                <ShinyButton 
+                  onClick={handleToggleStealMode}
+                  variant={auctionState?.stealModeActive ? "destructive" : "outline"}
+                  className={`w-full ${auctionState?.stealModeActive ? '' : 'border-purple-500/50 text-purple-400 hover:bg-purple-500/10'}`}
+                  data-testid="button-toggle-steal-mode"
+                >
+                  <Shield className="w-4 h-4 mr-2" />
+                  {auctionState?.stealModeActive ? "STEAL MODE ACTIVE - Click to Disable" : "Enable Steal Mode"}
+                </ShinyButton>
+                {auctionState?.stealModeActive && (
+                  <p className="text-xs text-purple-400 text-center mt-2">Captains can now steal sold players!</p>
+                )}
+              </div>
 
               {/* Debug Mode Toggle */}
               <div className="pt-4 border-t border-white/10">

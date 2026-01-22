@@ -155,6 +155,7 @@ export function useAuctionSocket() {
         'resume': 'PAUSE_RESUME',
         'toggle_debug': 'TOGGLE_DEBUG',
         'reset_auction': 'RESET_AUCTION',
+        'toggle_steal_mode': 'TOGGLE_STEAL_MODE',
       };
       const backendAction = actionMap[action] || action.toUpperCase();
       

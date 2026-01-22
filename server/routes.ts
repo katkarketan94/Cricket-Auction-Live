@@ -15,6 +15,8 @@ let auctionState: AuctionState = {
   isPaused: true,
   playersSoldCount: 0,
   blockedCaptainId: null,
+  stealModeActive: false,
+  adminNotification: null,
 };
 
 // DEBUG MODE: Auto-cycle through players for testing
@@ -45,7 +47,9 @@ async function autoStartNextPlayer(wss: WebSocketServer) {
       timer: DEBUG_TIMER_SECONDS,
       isPaused: false,
       playersSoldCount: auctionState.playersSoldCount,
-      blockedCaptainId: null, // Reset block for new player
+      blockedCaptainId: null,
+      stealModeActive: auctionState.stealModeActive,
+      adminNotification: null,
     };
     broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
     broadcast(wss, 'REFRESH_DATA', {});
@@ -180,7 +184,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 timer: DEBUG_TIMER_SECONDS,
                 isPaused: false,
                 playersSoldCount: auctionState.playersSoldCount,
-                blockedCaptainId: null, // Reset block for new player
+                blockedCaptainId: null,
+                stealModeActive: auctionState.stealModeActive,
+                adminNotification: null,
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'REFRESH_DATA', {}); 
@@ -227,6 +233,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 isPaused: true,
                 playersSoldCount: auctionState.playersSoldCount + 1,
                 blockedCaptainId: null,
+                stealModeActive: auctionState.stealModeActive,
+                adminNotification: null,
               };
               
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
@@ -250,6 +258,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 isPaused: true,
                 playersSoldCount: auctionState.playersSoldCount,
                 blockedCaptainId: null,
+                stealModeActive: auctionState.stealModeActive,
+                adminNotification: null,
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'REFRESH_DATA', {});
@@ -275,6 +285,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               isPaused: true,
               playersSoldCount: 0,
               blockedCaptainId: null,
+              stealModeActive: false,
+              adminNotification: null,
             };
             broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
             broadcast(wss, 'REFRESH_DATA', {});
@@ -283,38 +295,56 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           else if (action === 'STOP_CAPTAIN') {
             const { blockerId, targetCaptainId } = message.payload;
             const blocker = await storage.getUser(blockerId);
-            if (blocker && !blocker.stopUsed && auctionState.activePlayer) {
+            const target = await storage.getUser(targetCaptainId);
+            if (blocker && target && !blocker.stopUsed && auctionState.activePlayer) {
               // Mark STOP as used
               await storage.updateUserStopUsed(blockerId, true);
               auctionState.blockedCaptainId = targetCaptainId;
+              auctionState.adminNotification = `${blocker.teamName || blocker.username} blocked ${target.teamName || target.username}`;
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
-              broadcast(wss, 'POWER_USED', { power: 'STOP', blockerId, targetCaptainId });
+              broadcast(wss, 'POWER_USED', { power: 'STOP', blockerId, targetCaptainId, blockerName: blocker.teamName || blocker.username, targetName: target.teamName || target.username });
               broadcast(wss, 'REFRESH_DATA', {});
             }
           }
-          // POWER: STEAL - Steal a sold player
+          // ADMIN: Toggle Steal Mode
+          else if (action === 'TOGGLE_STEAL_MODE') {
+            auctionState.stealModeActive = !auctionState.stealModeActive;
+            auctionState.adminNotification = auctionState.stealModeActive ? 'STEAL MODE ACTIVATED' : 'STEAL MODE DEACTIVATED';
+            broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+          }
+          // POWER: STEAL - Steal a sold player (requires stealModeActive)
           else if (action === 'STEAL_PLAYER') {
-            const { stealerId, playerId, originalOwnerId } = message.payload;
+            const { stealerId, playerId } = message.payload;
             const stealer = await storage.getUser(stealerId);
             const player = await storage.getPlayer(playerId);
             
-            if (stealer && player && !stealer.stealUsed && player.status === 'sold' && auctionState.playersSoldCount >= 10) {
+            if (stealer && player && !stealer.stealUsed && player.status === 'sold' && auctionState.stealModeActive) {
+              const originalOwnerId = player.soldToUserId;
               const stealCost = Math.max((player.soldPrice || 0) - 25000, 0);
               const compensation = stealCost;
+              
+              // Check stealer can afford
+              if (stealer.purse < stealCost) {
+                return; // Can't afford steal
+              }
               
               // Deduct from stealer
               await storage.updateUserPurse(stealerId, stealer.purse - stealCost);
               // Compensate original owner
-              const originalOwner = await storage.getUser(originalOwnerId);
-              if (originalOwner) {
-                await storage.updateUserPurse(originalOwnerId, originalOwner.purse + compensation);
+              if (originalOwnerId) {
+                const originalOwner = await storage.getUser(originalOwnerId);
+                if (originalOwner) {
+                  await storage.updateUserPurse(originalOwnerId, originalOwner.purse + compensation);
+                }
               }
-              // Transfer player
-              await storage.updatePlayerSoldTo(playerId, stealerId);
+              // Transfer player ownership and update sold price to steal cost
+              await storage.updatePlayerSoldTo(playerId, stealerId, stealCost);
               // Mark STEAL as used
               await storage.updateUserStealUsed(stealerId, true);
               
-              broadcast(wss, 'POWER_USED', { power: 'STEAL', stealerId, playerId, originalOwnerId });
+              auctionState.adminNotification = `${stealer.teamName || stealer.username} stole ${player.name}!`;
+              broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+              broadcast(wss, 'POWER_USED', { power: 'STEAL', stealerId, playerId, originalOwnerId, stealerName: stealer.teamName || stealer.username, playerName: player.name });
               broadcast(wss, 'REFRESH_DATA', {});
             }
           }
