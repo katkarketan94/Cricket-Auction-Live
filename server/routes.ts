@@ -28,6 +28,9 @@ let auctionState: AuctionState = {
   reliefPendingCaptainId: null,
   reliefPendingCaptainName: null,
   reliefExcludePlayerId: null,
+  salarySneezeCaptainId: null,
+  salarySneezeCaptainName: null,
+  salarySneezeRoundsLeft: 0,
 };
 
 // DEBUG MODE: Auto-cycle through players for testing
@@ -72,6 +75,9 @@ async function autoStartNextPlayer(wss: WebSocketServer) {
       reliefPendingCaptainId: null,
       reliefPendingCaptainName: null,
       reliefExcludePlayerId: null,
+      salarySneezeCaptainId: auctionState.salarySneezeCaptainId,
+      salarySneezeCaptainName: auctionState.salarySneezeCaptainName,
+      salarySneezeRoundsLeft: auctionState.salarySneezeRoundsLeft,
     };
     broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
     broadcast(wss, 'REFRESH_DATA', {});
@@ -176,6 +182,16 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           if (auctionState.blockedCaptainId === bidderId) {
             console.log(`[STOP] Captain ${bidderId} is blocked from bidding`);
             return;
+          }
+          
+          // SALARY SNEEZE: Affected captain must bid 3x increment (min ₹15,000)
+          if (auctionState.salarySneezeCaptainId === bidderId && auctionState.salarySneezeRoundsLeft > 0) {
+            const minIncrement = 15000;
+            const requiredMinBid = auctionState.currentBid + minIncrement;
+            if (amount < requiredMinBid) {
+              console.log(`[SALARY SNEEZE] Captain ${bidderId} must bid at least ${requiredMinBid} (3x increment, min 15000)`);
+              return;
+            }
           }
           
           // Check if bidder has funds
@@ -318,6 +334,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 reliefPendingCaptainId: null,
                 reliefPendingCaptainName: null,
                 reliefExcludePlayerId: null,
+                salarySneezeCaptainId: auctionState.salarySneezeCaptainId,
+                salarySneezeCaptainName: auctionState.salarySneezeCaptainName,
+                salarySneezeRoundsLeft: auctionState.salarySneezeRoundsLeft,
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'REFRESH_DATA', {}); 
@@ -381,7 +400,36 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 });
               }
 
+              // Handle SALARY SNEEZE: Set up 3 rounds of penalty for the winner
+              let newSalarySneezeCaptainId = auctionState.salarySneezeCaptainId;
+              let newSalarySneezeCaptainName = auctionState.salarySneezeCaptainName;
+              let newSalarySneezeRoundsLeft = auctionState.salarySneezeRoundsLeft;
+              
+              if (soldPlayer.shockerType === 'salary_sneeze') {
+                newSalarySneezeCaptainId = winnerId;
+                newSalarySneezeCaptainName = winner?.teamName || winner?.username || null;
+                newSalarySneezeRoundsLeft = 3;
+                console.log(`[SALARY SNEEZE] Captain ${newSalarySneezeCaptainName} must bid 3x increment for next 3 lots`);
+              } else if (newSalarySneezeRoundsLeft > 0) {
+                // Decrement rounds for any sold player (but not for the shocker player itself)
+                newSalarySneezeRoundsLeft = Math.max(0, newSalarySneezeRoundsLeft - 1);
+                if (newSalarySneezeRoundsLeft === 0) {
+                  newSalarySneezeCaptainId = null;
+                  newSalarySneezeCaptainName = null;
+                  console.log(`[SALARY SNEEZE] Penalty expired for captain`);
+                } else {
+                  console.log(`[SALARY SNEEZE] ${newSalarySneezeRoundsLeft} rounds left for ${newSalarySneezeCaptainName}`);
+                }
+              }
+
               // 3. Reset state and increment sold count
+              let notification = null;
+              if (reliefRequired) {
+                notification = `${winner?.teamName || winner?.username} must RELIEVE a player!`;
+              } else if (soldPlayer.shockerType === 'salary_sneeze') {
+                notification = `SALARY SNEEZE! ${winner?.teamName || winner?.username} must bid 3x increment for next 3 lots!`;
+              }
+              
               auctionState = {
                 activePlayer: null,
                 currentBid: 0,
@@ -391,7 +439,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 playersSoldCount: auctionState.playersSoldCount + 1,
                 blockedCaptainId: null,
                 stealModeActive: auctionState.stealModeActive,
-                adminNotification: reliefRequired ? `${winner?.teamName || winner?.username} must RELIEVE a player!` : null,
+                adminNotification: notification,
                 secondHighestBid: 0,
                 secondHighestBidderId: null,
                 fakeBidActive: false,
@@ -403,6 +451,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 reliefPendingCaptainId: reliefRequired ? winnerId : null,
                 reliefPendingCaptainName: reliefRequired ? (winner?.teamName || winner?.username || null) : null,
                 reliefExcludePlayerId: reliefRequired ? soldPlayer.id : null,
+                salarySneezeCaptainId: newSalarySneezeCaptainId,
+                salarySneezeCaptainName: newSalarySneezeCaptainName,
+                salarySneezeRoundsLeft: newSalarySneezeRoundsLeft,
               };
               
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
@@ -439,6 +490,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 reliefPendingCaptainId: null,
                 reliefPendingCaptainName: null,
                 reliefExcludePlayerId: null,
+                salarySneezeCaptainId: auctionState.salarySneezeCaptainId,
+                salarySneezeCaptainName: auctionState.salarySneezeCaptainName,
+                salarySneezeRoundsLeft: auctionState.salarySneezeRoundsLeft,
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'REFRESH_DATA', {});
@@ -477,6 +531,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               reliefPendingCaptainId: null,
               reliefPendingCaptainName: null,
               reliefExcludePlayerId: null,
+              salarySneezeCaptainId: null,
+              salarySneezeCaptainName: null,
+              salarySneezeRoundsLeft: 0,
             };
             broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
             broadcast(wss, 'REFRESH_DATA', {});
@@ -586,6 +643,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 reliefPendingCaptainId: null,
                 reliefPendingCaptainName: null,
                 reliefExcludePlayerId: null,
+                salarySneezeCaptainId: auctionState.salarySneezeCaptainId,
+                salarySneezeCaptainName: auctionState.salarySneezeCaptainName,
+                salarySneezeRoundsLeft: auctionState.salarySneezeRoundsLeft,
               };
               
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
@@ -644,6 +704,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 reliefPendingCaptainId: null,
                 reliefPendingCaptainName: null,
                 reliefExcludePlayerId: null,
+                salarySneezeCaptainId: auctionState.salarySneezeCaptainId,
+                salarySneezeCaptainName: auctionState.salarySneezeCaptainName,
+                salarySneezeRoundsLeft: auctionState.salarySneezeRoundsLeft,
               };
               
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);

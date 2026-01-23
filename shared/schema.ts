@@ -96,4 +96,8 @@ export type AuctionState = {
   reliefPendingCaptainId: number | null; // Captain who must relieve a player before auction can continue
   reliefPendingCaptainName: string | null; // Captain name for display
   reliefExcludePlayerId: number | null; // Player ID that cannot be relieved (the shocker player itself)
+  // Salary Sneeze tracking - captain must bid 3x increment (min 15000) for next 3 lots
+  salarySneezeCaptainId: number | null;
+  salarySneezeCaptainName: string | null;
+  salarySneezeRoundsLeft: number;
 };

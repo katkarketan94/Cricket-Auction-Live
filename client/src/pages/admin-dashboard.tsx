@@ -140,6 +140,19 @@ export default function AdminDashboard() {
                 </div>
               )}
 
+              {/* Salary Sneeze Active Indicator */}
+              {auctionState?.salarySneezeCaptainId && auctionState.salarySneezeRoundsLeft > 0 && (
+                <div className="p-4 rounded-lg bg-orange-500/20 border border-orange-500/50">
+                  <div className="flex items-center gap-2 text-orange-300 mb-2">
+                    <AlertTriangle className="w-5 h-5" />
+                    <span className="font-bold uppercase text-sm">SALARY SNEEZE ACTIVE</span>
+                  </div>
+                  <p className="text-xs text-orange-200">
+                    <span className="font-bold">{auctionState.salarySneezeCaptainName}</span> must bid 3x increment (min ₹15,000) for <span className="font-bold">{auctionState.salarySneezeRoundsLeft}</span> more lot{auctionState.salarySneezeRoundsLeft > 1 ? 's' : ''}.
+                  </p>
+                </div>
+              )}
+
               {/* Select Player Section */}
               <div className="space-y-4 p-4 rounded-lg bg-black/20 border border-white/5">
                 <label className="text-xs font-bold uppercase text-muted-foreground">Select Next Player</label>

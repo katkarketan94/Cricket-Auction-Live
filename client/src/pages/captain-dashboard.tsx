@@ -10,7 +10,8 @@ import { useState, useEffect } from "react";
 import { LogOut, HandCoins, AlertTriangle, Plus, Minus, Users, Trophy, Shield, Zap, Ban, Hourglass } from "lucide-react";
 import { LiveTimer } from "@/components/live-timer";
 
-const BID_INCREMENT = 5000;
+const BASE_BID_INCREMENT = 5000;
+const SALARY_SNEEZE_INCREMENT = 15000;
 
 export default function CaptainDashboard() {
   const { user, logout } = useAuth();
@@ -18,7 +19,7 @@ export default function CaptainDashboard() {
   const { auctionState, sendBid, sendFakeBid, sendSealedBid, sendRelievePlayer, sendAdminAction, isConnected, lastSoldEvent } = useAuctionSocket();
   const { data: teams } = useTeams();
   const { data: players } = usePlayers();
-  const [bidAmount, setBidAmount] = useState(BID_INCREMENT);
+  const [bidAmount, setBidAmount] = useState(BASE_BID_INCREMENT);
   const [stopTargetId, setStopTargetId] = useState<number | null>(null);
   const [stealPlayerId, setStealPlayerId] = useState<number | null>(null);
   const [sealedBidAmount, setSealedBidAmount] = useState<number>(0);
@@ -38,6 +39,10 @@ export default function CaptainDashboard() {
   
   const myPlayers = players?.filter(p => p.soldToUserId === user.id) || [];
   const justWon = lastSoldEvent && lastSoldEvent.winnerId === user.id;
+
+  // SALARY SNEEZE: Affected captain must bid 3x increment (min 15000)
+  const isSalarySneezed = auctionState?.salarySneezeCaptainId === user.id && (auctionState?.salarySneezeRoundsLeft || 0) > 0;
+  const BID_INCREMENT = isSalarySneezed ? SALARY_SNEEZE_INCREMENT : BASE_BID_INCREMENT;
 
   const minBid = activePlayer 
     ? Math.max(activePlayer.basePrice, currentBid + BID_INCREMENT) 
@@ -177,6 +182,19 @@ export default function CaptainDashboard() {
             <div className="bg-red-500/20 border border-red-500/50 px-2 py-1 rounded flex items-center gap-1 text-red-200 text-xs font-bold animate-pulse">
               <AlertTriangle className="w-3 h-3" /> DISCONNECTED
             </div>
+          )}
+
+          {/* Salary Sneeze Penalty Indicator */}
+          {isSalarySneezed && (
+            <Card className="bg-gradient-to-r from-orange-600/80 to-amber-600/80 border-orange-400 p-2" data-testid="card-salary-sneeze">
+              <div className="flex items-center gap-2">
+                <Zap className="w-5 h-5 text-yellow-300" />
+                <div>
+                  <div className="text-sm font-display font-bold text-white">SALARY SNEEZE!</div>
+                  <div className="text-xs text-orange-100">3x increment (₹15,000 min) for {auctionState?.salarySneezeRoundsLeft} lot{(auctionState?.salarySneezeRoundsLeft || 0) > 1 ? 's' : ''}</div>
+                </div>
+              </div>
+            </Card>
           )}
 
           {/* Victory Banner */}
