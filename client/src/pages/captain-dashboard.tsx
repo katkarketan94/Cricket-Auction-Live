@@ -15,7 +15,7 @@ const BID_INCREMENT = 5000;
 export default function CaptainDashboard() {
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
-  const { auctionState, sendBid, sendFakeBid, sendSealedBid, sendAdminAction, isConnected, lastSoldEvent } = useAuctionSocket();
+  const { auctionState, sendBid, sendFakeBid, sendSealedBid, sendRelievePlayer, sendAdminAction, isConnected, lastSoldEvent } = useAuctionSocket();
   const { data: teams } = useTeams();
   const { data: players } = usePlayers();
   const [bidAmount, setBidAmount] = useState(BID_INCREMENT);
@@ -23,6 +23,7 @@ export default function CaptainDashboard() {
   const [stealPlayerId, setStealPlayerId] = useState<number | null>(null);
   const [sealedBidAmount, setSealedBidAmount] = useState<number>(0);
   const [showSealedBidInput, setShowSealedBidInput] = useState(false);
+  const [relievePlayerId, setRelievePlayerId] = useState<number | null>(null);
 
   if (!user || user.role !== 'captain') {
     setLocation("/login");
@@ -86,8 +87,74 @@ export default function CaptainDashboard() {
     return `₹${amount.toLocaleString('en-IN')}`;
   };
 
+  // Check if relief is pending for this captain
+  const isReliefPending = auctionState?.reliefPendingCaptainId === user?.id;
+  // Exclude the shocker player from relievable list (can't relieve the player you just won)
+  const relievablePlayers = myPlayers.filter(p => 
+    p.status === 'sold' && p.id !== auctionState?.reliefExcludePlayerId
+  );
+
   return (
     <div className="h-screen bg-slate-950 text-foreground flex flex-col overflow-hidden">
+      {/* RELIEF PLAYER MODAL - Blocking overlay when captain must relieve */}
+      {isReliefPending && (
+        <div className="fixed inset-0 z-50 bg-black/90 flex items-center justify-center p-4" data-testid="modal-relieve-player">
+          <Card className="bg-gradient-to-br from-purple-900/90 to-slate-900 border-purple-500/50 p-6 max-w-md w-full">
+            <div className="text-center mb-4">
+              <div className="text-3xl mb-2">⚠️</div>
+              <h2 className="text-xl font-display font-bold text-purple-300 uppercase tracking-wider mb-2">
+                RELIEVE A PLAYER!
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                You must immediately release one player from your team. 
+                <span className="text-red-400 font-bold"> No refund will be given.</span>
+              </p>
+            </div>
+            
+            <div className="space-y-2 mb-4">
+              <label className="text-xs uppercase text-muted-foreground font-bold">Select Player to Relieve:</label>
+              <Select 
+                value={relievePlayerId?.toString() || ""} 
+                onValueChange={(val) => setRelievePlayerId(Number(val))}
+              >
+                <SelectTrigger className="w-full bg-black/30 border-purple-500/30" data-testid="select-relieve-player">
+                  <SelectValue placeholder="Choose a player..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {relievablePlayers.map(player => (
+                    <SelectItem key={player.id} value={player.id.toString()}>
+                      {player.name} - {formatCurrency(player.soldPrice || 0)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            
+            <ShinyButton
+              variant="destructive"
+              size="lg"
+              className="w-full"
+              disabled={!relievePlayerId}
+              onClick={() => {
+                if (user && relievePlayerId) {
+                  sendRelievePlayer(user.id, relievePlayerId);
+                  setRelievePlayerId(null);
+                }
+              }}
+              data-testid="button-confirm-relieve"
+            >
+              🚫 RELIEVE SELECTED PLAYER (No Refund)
+            </ShinyButton>
+            
+            {relievablePlayers.length === 0 && (
+              <p className="text-center text-xs text-amber-400 mt-3">
+                You have no players to relieve. Contact the auctioneer.
+              </p>
+            )}
+          </Card>
+        </div>
+      )}
+
       {/* Compact Header */}
       <header className="h-10 border-b border-white/10 flex items-center justify-between px-3 bg-secondary/30 backdrop-blur-md shrink-0">
         <div className="font-display text-sm font-bold tracking-wider text-white">CAPTAIN'S DASHBOARD</div>

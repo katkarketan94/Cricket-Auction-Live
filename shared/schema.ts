@@ -92,4 +92,8 @@ export type AuctionState = {
   sealedBidCaptainId: number | null; // Captain who placed sealed bid
   sealedBidAmount: number | null; // The sealed bid amount (only sent to admin)
   sealedBidCaptainName: string | null; // Captain name for admin display
+  // Relief pending tracking - blocks next auction until captain relieves a player
+  reliefPendingCaptainId: number | null; // Captain who must relieve a player before auction can continue
+  reliefPendingCaptainName: string | null; // Captain name for display
+  reliefExcludePlayerId: number | null; // Player ID that cannot be relieved (the shocker player itself)
 };

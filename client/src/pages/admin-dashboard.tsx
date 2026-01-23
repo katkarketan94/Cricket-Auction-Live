@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { PlayerCard } from "@/components/player-card";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Play, Pause, Gavel, SkipForward, LogOut, RotateCcw, Edit2, Check, X, Shield, Bell } from "lucide-react";
+import { Play, Pause, Gavel, SkipForward, LogOut, RotateCcw, Edit2, Check, X, Shield, Bell, AlertTriangle } from "lucide-react";
 import { Player } from "@shared/schema";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -127,6 +127,19 @@ export default function AdminDashboard() {
             </CardHeader>
             <CardContent className="space-y-6">
               
+              {/* Relief Pending Warning - Blocks next auction */}
+              {auctionState?.reliefPendingCaptainId && (
+                <div className="p-4 rounded-lg bg-purple-500/20 border border-purple-500/50 animate-pulse">
+                  <div className="flex items-center gap-2 text-purple-300 mb-2">
+                    <AlertTriangle className="w-5 h-5" />
+                    <span className="font-bold uppercase text-sm">RELIEF PENDING</span>
+                  </div>
+                  <p className="text-xs text-purple-200">
+                    <span className="font-bold">{auctionState.reliefPendingCaptainName}</span> must relieve a player before you can start the next auction.
+                  </p>
+                </div>
+              )}
+
               {/* Select Player Section */}
               <div className="space-y-4 p-4 rounded-lg bg-black/20 border border-white/5">
                 <label className="text-xs font-bold uppercase text-muted-foreground">Select Next Player</label>
@@ -143,7 +156,11 @@ export default function AdminDashboard() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <ShinyButton onClick={handleStartPlayer} disabled={!selectedPlayerId || !!activePlayer}>
+                  <ShinyButton 
+                    onClick={handleStartPlayer} 
+                    disabled={!selectedPlayerId || !!activePlayer || !!auctionState?.reliefPendingCaptainId}
+                    title={auctionState?.reliefPendingCaptainId ? `Cannot start - ${auctionState?.reliefPendingCaptainName} must relieve a player first` : ''}
+                  >
                     <Play className="w-4 h-4" />
                   </ShinyButton>
                 </div>

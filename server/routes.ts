@@ -25,6 +25,9 @@ let auctionState: AuctionState = {
   sealedBidCaptainId: null,
   sealedBidAmount: null,
   sealedBidCaptainName: null,
+  reliefPendingCaptainId: null,
+  reliefPendingCaptainName: null,
+  reliefExcludePlayerId: null,
 };
 
 // DEBUG MODE: Auto-cycle through players for testing
@@ -66,6 +69,9 @@ async function autoStartNextPlayer(wss: WebSocketServer) {
       sealedBidCaptainId: null,
       sealedBidAmount: null,
       sealedBidCaptainName: null,
+      reliefPendingCaptainId: null,
+      reliefPendingCaptainName: null,
+      reliefExcludePlayerId: null,
     };
     broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
     broadcast(wss, 'REFRESH_DATA', {});
@@ -279,6 +285,15 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           const { action, playerId } = message.payload;
 
           if (action === 'START_PLAYER') {
+            // Block starting next auction if relief is pending
+            if (auctionState.reliefPendingCaptainId) {
+              console.log(`[BLOCKED] Cannot start auction - ${auctionState.reliefPendingCaptainName} must relieve a player first`);
+              broadcast(wss, 'ADMIN_ERROR', { 
+                message: `Cannot start auction - ${auctionState.reliefPendingCaptainName} must relieve a player first!` 
+              });
+              return;
+            }
+            
             const player = await storage.getPlayer(playerId);
             if (player) {
               await storage.updatePlayerStatus(player.id, 'current');
@@ -300,6 +315,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 sealedBidCaptainId: null,
                 sealedBidAmount: null,
                 sealedBidCaptainName: null,
+                reliefPendingCaptainId: null,
+                reliefPendingCaptainName: null,
+                reliefExcludePlayerId: null,
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'REFRESH_DATA', {}); 
@@ -344,7 +362,17 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               await storage.updatePlayerStatus(soldPlayer.id, 'sold', soldPrice, winnerId);
               
               // 3. Check for Shocker and grant to winner
+              let reliefRequired = false;
               if (soldPlayer.hasShocker && soldPlayer.shockerType && winner) {
+                // For relieve shocker, check if captain has other players to relieve
+                if (soldPlayer.shockerType === 'relieve') {
+                  const captainPlayers = await storage.getAllPlayers();
+                  const ownedPlayers = captainPlayers.filter(p => p.soldToUserId === winnerId && p.id !== soldPlayer.id);
+                  if (ownedPlayers.length > 0) {
+                    reliefRequired = true;
+                  }
+                }
+                
                 await storage.grantShocker(winnerId, soldPlayer.shockerType);
                 broadcast(wss, 'SHOCKER_REVEALED', { 
                   playerId: soldPlayer.id, 
@@ -363,7 +391,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 playersSoldCount: auctionState.playersSoldCount + 1,
                 blockedCaptainId: null,
                 stealModeActive: auctionState.stealModeActive,
-                adminNotification: null,
+                adminNotification: reliefRequired ? `${winner?.teamName || winner?.username} must RELIEVE a player!` : null,
                 secondHighestBid: 0,
                 secondHighestBidderId: null,
                 fakeBidActive: false,
@@ -372,6 +400,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 sealedBidCaptainId: null,
                 sealedBidAmount: null,
                 sealedBidCaptainName: null,
+                reliefPendingCaptainId: reliefRequired ? winnerId : null,
+                reliefPendingCaptainName: reliefRequired ? (winner?.teamName || winner?.username || null) : null,
+                reliefExcludePlayerId: reliefRequired ? soldPlayer.id : null,
               };
               
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
@@ -405,6 +436,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 sealedBidCaptainId: null,
                 sealedBidAmount: null,
                 sealedBidCaptainName: null,
+                reliefPendingCaptainId: null,
+                reliefPendingCaptainName: null,
+                reliefExcludePlayerId: null,
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'REFRESH_DATA', {});
@@ -440,6 +474,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               sealedBidCaptainId: null,
               sealedBidAmount: null,
               sealedBidCaptainName: null,
+              reliefPendingCaptainId: null,
+              reliefPendingCaptainName: null,
+              reliefExcludePlayerId: null,
             };
             broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
             broadcast(wss, 'REFRESH_DATA', {});
@@ -546,6 +583,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 sealedBidCaptainId: null,
                 sealedBidAmount: null,
                 sealedBidCaptainName: null,
+                reliefPendingCaptainId: null,
+                reliefPendingCaptainName: null,
+                reliefExcludePlayerId: null,
               };
               
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
@@ -601,6 +641,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 sealedBidCaptainId: null,
                 sealedBidAmount: null,
                 sealedBidCaptainName: null,
+                reliefPendingCaptainId: null,
+                reliefPendingCaptainName: null,
+                reliefExcludePlayerId: null,
               };
               
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
@@ -611,6 +654,55 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               console.log(`[SEALED BID] Revealed - Player ${soldPlayer.name} sold to ${winner?.teamName} for ${soldPrice}`);
             }
           }
+        }
+
+        // Handle RELIEVE_PLAYER action from captain
+        if (message.type === 'RELIEVE_PLAYER') {
+          const { captainId, playerId } = message.payload;
+          
+          // Verify this is the captain who needs to relieve
+          if (auctionState.reliefPendingCaptainId !== captainId) {
+            console.log(`[RELIEVE] Rejected - Captain ${captainId} is not the one who needs to relieve`);
+            return;
+          }
+          
+          // Verify the player belongs to this captain
+          const player = await storage.getPlayer(playerId);
+          const captain = await storage.getUser(captainId);
+          
+          if (!player || player.soldToUserId !== captainId) {
+            console.log(`[RELIEVE] Rejected - Player ${playerId} doesn't belong to captain ${captainId}`);
+            return;
+          }
+          
+          // Cannot relieve the shocker player itself (the player that triggered the relief)
+          if (playerId === auctionState.reliefExcludePlayerId) {
+            console.log(`[RELIEVE] Rejected - Cannot relieve the shocker player ${playerId}`);
+            return;
+          }
+          
+          // Relieve the player (put back into auction pool without refund)
+          await storage.relievePlayer(playerId);
+          
+          // Clear the relieve token from captain
+          await storage.clearRelieveShocker(captainId);
+          
+          // Clear the relief pending state
+          auctionState.reliefPendingCaptainId = null;
+          auctionState.reliefPendingCaptainName = null;
+          auctionState.reliefExcludePlayerId = null;
+          auctionState.adminNotification = `${captain?.teamName || captain?.username} relieved ${player.name}! Player is back in auction pool.`;
+          
+          broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+          broadcast(wss, 'PLAYER_RELIEVED', { 
+            playerId, 
+            playerName: player.name, 
+            captainId, 
+            captainName: captain?.teamName || captain?.username 
+          });
+          broadcast(wss, 'REFRESH_DATA', {});
+          
+          console.log(`[RELIEVE] ${captain?.teamName} relieved ${player.name} - player back in pool`);
         }
 
       } catch (e) {

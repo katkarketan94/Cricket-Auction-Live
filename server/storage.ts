@@ -240,6 +240,28 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return user;
   }
+
+  // Relieve player - put back into auction pool without refund
+  async relievePlayer(playerId: number): Promise<Player> {
+    const [player] = await db.update(players)
+      .set({ 
+        status: 'available',
+        soldPrice: null,
+        soldToUserId: null
+      })
+      .where(eq(players.id, playerId))
+      .returning();
+    return player;
+  }
+
+  // Clear relieve token after use
+  async clearRelieveShocker(userId: number): Promise<User> {
+    const [user] = await db.update(users)
+      .set({ hasRelieve: false })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
 }
 
 export const storage = new DatabaseStorage();

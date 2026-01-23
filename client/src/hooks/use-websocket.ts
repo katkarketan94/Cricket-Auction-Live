@@ -187,6 +187,15 @@ export function useAuctionSocket() {
     }
   };
 
+  const sendRelievePlayer = (captainId: number, playerId: number) => {
+    if (socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send(JSON.stringify({
+        type: 'RELIEVE_PLAYER',
+        payload: { captainId, playerId }
+      }));
+    }
+  };
+
   return {
     isConnected,
     auctionState,
@@ -195,6 +204,7 @@ export function useAuctionSocket() {
     sendBid,
     sendFakeBid,
     sendSealedBid,
+    sendRelievePlayer,
     adminAction,
     sendAdminAction,
   };
