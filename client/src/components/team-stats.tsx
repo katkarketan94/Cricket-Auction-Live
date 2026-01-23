@@ -18,9 +18,17 @@ export function TeamStats({ teams, players = [], currentBidderId }: TeamStatsPro
   // Only show captains (role = captain)
   const captains = teams.filter(u => u.role === 'captain');
   
-  // Get squad for a team
+  // Get squad for a team (VCs first, then by sold price descending)
   const getTeamSquad = (teamId: number) => {
-    return players.filter(p => p.soldToUserId === teamId && p.status === 'sold');
+    return players
+      .filter(p => p.soldToUserId === teamId && p.status === 'sold')
+      .sort((a, b) => {
+        // VCs (soldPrice null) come first
+        if (a.soldPrice === null && b.soldPrice !== null) return -1;
+        if (a.soldPrice !== null && b.soldPrice === null) return 1;
+        // Then sort by soldPrice descending
+        return (b.soldPrice || 0) - (a.soldPrice || 0);
+      });
   };
 
   return (
@@ -67,6 +75,7 @@ export function TeamStats({ teams, players = [], currentBidderId }: TeamStatsPro
                   <div className="space-y-0.5">
                     {getTeamSquad(team.id).map(player => (
                       <p key={player.id} className="text-sm text-white/80 font-medium">
+                        {player.soldPrice === null && <span className="text-purple-400">(VC) </span>}
                         {player.name} {player.soldPrice ? `(${player.soldPrice.toLocaleString('en-IN')})` : ''}
                       </p>
                     ))}

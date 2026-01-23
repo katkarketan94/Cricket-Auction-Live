@@ -37,7 +37,13 @@ export default function CaptainDashboard() {
   const currentBid = auctionState?.currentBid || 0;
   const purse = myTeam?.purse || 0;
   
-  const myPlayers = players?.filter(p => p.soldToUserId === user.id) || [];
+  const myPlayers = (players?.filter(p => p.soldToUserId === user.id) || [])
+    .sort((a, b) => {
+      // VCs (soldPrice null) come first
+      if (a.soldPrice === null && b.soldPrice !== null) return -1;
+      if (a.soldPrice !== null && b.soldPrice === null) return 1;
+      return 0;
+    });
   const justWon = lastSoldEvent && lastSoldEvent.winnerId === user.id;
 
   // SALARY SNEEZE: Affected captain must bid 3x increment (min 15000)
@@ -94,9 +100,9 @@ export default function CaptainDashboard() {
 
   // Check if relief is pending for this captain
   const isReliefPending = auctionState?.reliefPendingCaptainId === user?.id;
-  // Exclude the shocker player from relievable list (can't relieve the player you just won)
+  // Exclude VCs and the shocker player from relievable list (can't relieve VCs or the player you just won)
   const relievablePlayers = myPlayers.filter(p => 
-    p.status === 'sold' && p.id !== auctionState?.reliefExcludePlayerId
+    p.status === 'sold' && p.soldPrice !== null && p.id !== auctionState?.reliefExcludePlayerId
   );
 
   return (
@@ -321,7 +327,7 @@ export default function CaptainDashboard() {
                       <SelectValue placeholder="Select player..." />
                     </SelectTrigger>
                     <SelectContent>
-                      {players?.filter(p => p.status === 'sold' && p.soldToUserId !== user.id).map(player => {
+                      {players?.filter(p => p.status === 'sold' && p.soldToUserId !== user.id && p.soldPrice !== null).map(player => {
                         const stealCost = Math.max((player.soldPrice || 0) - 25000, 0);
                         const canAfford = purse >= stealCost;
                         return (

@@ -606,7 +606,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
             const stealer = await storage.getUser(stealerId);
             const player = await storage.getPlayer(playerId);
             
-            if (stealer && player && !stealer.stealUsed && player.status === 'sold' && auctionState.stealModeActive) {
+            // VCs (soldPrice null) cannot be stolen
+            if (stealer && player && !stealer.stealUsed && player.status === 'sold' && player.soldPrice !== null && auctionState.stealModeActive) {
               const originalOwnerId = player.soldToUserId;
               const stealCost = Math.max((player.soldPrice || 0) - 25000, 0);
               const compensation = stealCost;
@@ -782,6 +783,12 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           // Cannot relieve the shocker player itself (the player that triggered the relief)
           if (playerId === auctionState.reliefExcludePlayerId) {
             console.log(`[RELIEVE] Rejected - Cannot relieve the shocker player ${playerId}`);
+            return;
+          }
+          
+          // Cannot relieve VCs (soldPrice null)
+          if (player.soldPrice === null) {
+            console.log(`[RELIEVE] Rejected - Cannot relieve vice captain ${playerId}`);
             return;
           }
           
