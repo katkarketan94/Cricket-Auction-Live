@@ -469,7 +469,10 @@ export default function AdminDashboard() {
                       return (
                         <div key={player.id} className="flex items-center gap-4 p-3 rounded-lg bg-black/20 border border-white/5">
                           <div className="flex-1 min-w-0">
-                            <div className="font-bold text-white truncate">{player.name}</div>
+                            <div className="font-bold text-white truncate">
+                              {player.soldPrice === null && <span className="text-purple-400">(VC) </span>}
+                              {player.name}
+                            </div>
                             <div className="text-xs text-muted-foreground">{player.category}</div>
                           </div>
                           
