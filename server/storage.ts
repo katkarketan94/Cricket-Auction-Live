@@ -126,13 +126,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async resetAuction(): Promise<void> {
-    // Reset all players to available (including shocker flags)
+    // Reset all players to available (preserve shocker configurations)
     await db.update(players).set({ 
       status: 'available', 
       soldPrice: null, 
       soldToUserId: null,
-      hasShocker: false,
-      shockerType: null,
     });
     // Reset all purses and powers
     await db.update(users).set({ 
