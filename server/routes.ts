@@ -138,6 +138,47 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(updated);
   });
 
+  // Admin: Assign vice captain to a team (no price)
+  app.post('/api/players/:id/vice-captain', async (req, res) => {
+    if (!req.isAuthenticated() || !(req.user as any)?.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    const playerId = Number(req.params.id);
+    const { captainId } = req.body;
+    
+    if (!captainId) {
+      return res.status(400).json({ message: "Captain ID is required" });
+    }
+    
+    const player = await storage.getPlayer(playerId);
+    if (!player) return res.status(404).json({ message: "Player not found" });
+    
+    // Only allow assignment for available, waiting, or unsold players
+    const allowedStatuses = ['available', 'waiting', 'unsold'];
+    if (!allowedStatuses.includes(player.status)) {
+      return res.status(400).json({ message: `Cannot assign player with status '${player.status}'` });
+    }
+    
+    // Prevent assigning the current active player
+    if (auctionState.activePlayer?.id === playerId) {
+      return res.status(400).json({ message: "Cannot assign the currently active auction player" });
+    }
+    
+    const captain = await storage.getUser(captainId);
+    if (!captain || captain.role !== 'captain') {
+      return res.status(400).json({ message: "Invalid captain" });
+    }
+    
+    const updated = await storage.assignViceCaptain(playerId, captainId);
+    
+    // Update auction state and broadcast
+    auctionState.playersSoldCount++;
+    broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+    broadcast(wss, 'REFRESH_DATA', {});
+    
+    res.json(updated);
+  });
+
   // === WebSocket Server ===
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 

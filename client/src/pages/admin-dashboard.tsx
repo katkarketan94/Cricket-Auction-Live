@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { PlayerCard } from "@/components/player-card";
 import { useState } from "react";
 import { useLocation } from "wouter";
-import { Play, Pause, Gavel, SkipForward, LogOut, RotateCcw, Edit2, Check, X, Shield, Bell, AlertTriangle } from "lucide-react";
+import { Play, Pause, Gavel, SkipForward, LogOut, RotateCcw, Edit2, Check, X, Shield, Bell, AlertTriangle, UserPlus } from "lucide-react";
 import { Player } from "@shared/schema";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -27,6 +27,10 @@ export default function AdminDashboard() {
   const [editingPlayerId, setEditingPlayerId] = useState<number | null>(null);
   const [editPrice, setEditPrice] = useState<string>("");
   const [editTeamId, setEditTeamId] = useState<string>("");
+  
+  // Vice captain assignment state
+  const [vcPlayerId, setVcPlayerId] = useState<string>("");
+  const [vcCaptainId, setVcCaptainId] = useState<string>("");
 
   const formatCurrency = (amount: number) => {
     return `₹${amount.toLocaleString('en-IN')}`;
@@ -47,6 +51,31 @@ export default function AdminDashboard() {
       toast({ title: "Error", description: error.message || "Failed to update player", variant: "destructive" });
     }
   });
+  
+  // Mutation to assign vice captain
+  const assignViceCaptain = useMutation({
+    mutationFn: async ({ playerId, captainId }: { playerId: number, captainId: number }) => {
+      return await apiRequest('POST', `/api/players/${playerId}/vice-captain`, { captainId });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/players'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/teams'] });
+      setVcPlayerId("");
+      setVcCaptainId("");
+      toast({ title: "Vice Captain Assigned", description: "Player has been assigned to the team" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to assign vice captain", variant: "destructive" });
+    }
+  });
+  
+  const handleAssignViceCaptain = () => {
+    if (!vcPlayerId || !vcCaptainId) return;
+    assignViceCaptain.mutate({
+      playerId: parseInt(vcPlayerId),
+      captainId: parseInt(vcCaptainId)
+    });
+  };
   
   const handleStartEdit = (player: Player) => {
     setEditingPlayerId(player.id);
@@ -355,6 +384,50 @@ export default function AdminDashboard() {
                   Reset All Players
                 </ShinyButton>
                 <p className="text-xs text-muted-foreground text-center mt-2">Makes all players available again</p>
+              </div>
+
+              {/* Vice Captain Assignment */}
+              <div className="pt-4 border-t border-white/10">
+                <div className="space-y-3 p-4 rounded-lg bg-black/20 border border-white/5">
+                  <label className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-2">
+                    <UserPlus className="w-3 h-3" /> Assign Vice Captain
+                  </label>
+                  <p className="text-[10px] text-muted-foreground">Directly assign a player to a team (no auction)</p>
+                  <Select onValueChange={setVcPlayerId} value={vcPlayerId}>
+                    <SelectTrigger className="bg-background border-white/10" data-testid="select-vc-player">
+                      <SelectValue placeholder="Select player..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {unsoldPlayers.map((p) => (
+                        <SelectItem key={p.id} value={p.id.toString()}>
+                          {p.name} ({p.category})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select onValueChange={setVcCaptainId} value={vcCaptainId}>
+                    <SelectTrigger className="bg-background border-white/10" data-testid="select-vc-captain">
+                      <SelectValue placeholder="Select team..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {teams?.filter(t => t.role === 'captain').map((t) => (
+                        <SelectItem key={t.id} value={t.id.toString()}>
+                          {t.teamName || t.username}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <ShinyButton 
+                    onClick={handleAssignViceCaptain}
+                    disabled={!vcPlayerId || !vcCaptainId || assignViceCaptain.isPending}
+                    className="w-full"
+                    variant="outline"
+                    data-testid="button-assign-vc"
+                  >
+                    <UserPlus className="w-4 h-4 mr-2" />
+                    {assignViceCaptain.isPending ? "Assigning..." : "Assign to Team"}
+                  </ShinyButton>
+                </div>
               </div>
 
             </CardContent>

@@ -20,6 +20,7 @@ export interface IStorage {
   createPlayer(player: InsertPlayer): Promise<Player>;
   updatePlayerStatus(id: number, status: string, soldPrice?: number, soldToId?: number): Promise<Player>;
   updateSoldPlayerDetails(playerId: number, newPrice: number, newTeamId: number, oldTeamId: number | null, oldPrice: number | null): Promise<Player>;
+  assignViceCaptain(playerId: number, captainId: number): Promise<Player>; // Assign player to team without price
   resetAuction(): Promise<void>; // For testing/reset
   
   sessionStore: session.Store;
@@ -119,6 +120,19 @@ export class DatabaseStorage implements IStorage {
       .set({ 
         soldPrice: newPrice, 
         soldToUserId: newTeamId 
+      })
+      .where(eq(players.id, playerId))
+      .returning();
+    return updated;
+  }
+
+  async assignViceCaptain(playerId: number, captainId: number): Promise<Player> {
+    // Assign player to team as vice captain (no price deducted)
+    const [updated] = await db.update(players)
+      .set({ 
+        status: 'sold',
+        soldPrice: null, // No price for vice captains
+        soldToUserId: captainId 
       })
       .where(eq(players.id, playerId))
       .returning();
