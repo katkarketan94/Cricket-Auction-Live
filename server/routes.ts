@@ -21,6 +21,10 @@ let auctionState: AuctionState = {
   secondHighestBidderId: null,
   fakeBidActive: false,
   fakeBidCaptainId: null,
+  sealedBidActive: false,
+  sealedBidCaptainId: null,
+  sealedBidAmount: null,
+  sealedBidCaptainName: null,
 };
 
 // DEBUG MODE: Auto-cycle through players for testing
@@ -58,6 +62,10 @@ async function autoStartNextPlayer(wss: WebSocketServer) {
       secondHighestBidderId: null,
       fakeBidActive: false,
       fakeBidCaptainId: null,
+      sealedBidActive: false,
+      sealedBidCaptainId: null,
+      sealedBidAmount: null,
+      sealedBidCaptainName: null,
     };
     broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
     broadcast(wss, 'REFRESH_DATA', {});
@@ -185,6 +193,21 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
             auctionState.adminNotification = null;
           }
           
+          // Check if bid exceeds sealed bid amount - void the sealed bid
+          if (auctionState.sealedBidActive && auctionState.sealedBidAmount && amount > auctionState.sealedBidAmount) {
+            // Sealed bid is voided - bid went too high
+            const sealedCaptainId = auctionState.sealedBidCaptainId;
+            if (sealedCaptainId) {
+              await storage.clearSealedBid(sealedCaptainId);
+            }
+            auctionState.sealedBidActive = false;
+            auctionState.sealedBidCaptainId = null;
+            auctionState.sealedBidAmount = null;
+            auctionState.adminNotification = `SEALED BID VOIDED - Bid exceeded ${auctionState.sealedBidCaptainName}'s sealed amount!`;
+            auctionState.sealedBidCaptainName = null;
+            console.log(`[SEALED BID] Voided - current bid ${amount} exceeds sealed amount`);
+          }
+          
           // Broadcast new state
           broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
         }
@@ -224,6 +247,33 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           broadcast(wss, 'REFRESH_DATA', {});
         }
 
+        // Handle SEALED BID - Captain places a secret max bid
+        if (message.type === 'SEALED_BID') {
+          const { bidderId, amount } = message.payload;
+          if (!auctionState.activePlayer) return;
+          
+          const bidder = await storage.getUser(bidderId);
+          if (!bidder || !bidder.hasSealedBid || bidder.sealedBidUsed) return;
+          
+          // Validate bid amount (must be more than current bid and within purse)
+          if (amount <= auctionState.currentBid || amount > bidder.purse) return;
+          
+          // Store the sealed bid in database
+          await storage.placeSealedBid(bidderId, amount, auctionState.activePlayer.id);
+          
+          // Update auction state (only admin sees this info)
+          auctionState.sealedBidActive = true;
+          auctionState.sealedBidCaptainId = bidderId;
+          auctionState.sealedBidAmount = amount;
+          auctionState.sealedBidCaptainName = bidder.teamName || bidder.username;
+          auctionState.adminNotification = `SEALED BID placed by ${bidder.teamName || bidder.username}!`;
+          
+          console.log(`[SEALED BID] Captain ${bidder.teamName} placed sealed bid of ${amount}`);
+          
+          broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+          broadcast(wss, 'REFRESH_DATA', {});
+        }
+
         // Handle Admin Actions
         if (message.type === WS_EVENTS.ADMIN_ACTION) {
           const { action, playerId } = message.payload;
@@ -246,6 +296,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 secondHighestBidderId: null,
                 fakeBidActive: false,
                 fakeBidCaptainId: null,
+                sealedBidActive: false,
+                sealedBidCaptainId: null,
+                sealedBidAmount: null,
+                sealedBidCaptainName: null,
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'REFRESH_DATA', {}); 
@@ -314,6 +368,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 secondHighestBidderId: null,
                 fakeBidActive: false,
                 fakeBidCaptainId: null,
+                sealedBidActive: false,
+                sealedBidCaptainId: null,
+                sealedBidAmount: null,
+                sealedBidCaptainName: null,
               };
               
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
@@ -343,6 +401,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 secondHighestBidderId: null,
                 fakeBidActive: false,
                 fakeBidCaptainId: null,
+                sealedBidActive: false,
+                sealedBidCaptainId: null,
+                sealedBidAmount: null,
+                sealedBidCaptainName: null,
               };
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'REFRESH_DATA', {});
@@ -374,6 +436,10 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               secondHighestBidderId: null,
               fakeBidActive: false,
               fakeBidCaptainId: null,
+              sealedBidActive: false,
+              sealedBidCaptainId: null,
+              sealedBidAmount: null,
+              sealedBidCaptainName: null,
             };
             broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
             broadcast(wss, 'REFRESH_DATA', {});
@@ -476,11 +542,73 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 secondHighestBidderId: null,
                 fakeBidActive: false,
                 fakeBidCaptainId: null,
+                sealedBidActive: false,
+                sealedBidCaptainId: null,
+                sealedBidAmount: null,
+                sealedBidCaptainName: null,
               };
               
               broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
               broadcast(wss, 'SOLD_ANIMATION', { player: soldPlayer, price: soldPrice, winnerId });
               broadcast(wss, 'REFRESH_DATA', {});
+            }
+          }
+          // ADMIN: REVEAL SEALED BID - Sell player to sealed bidder at their sealed amount
+          else if (action === 'REVEAL_SEALED_BID') {
+            if (auctionState.activePlayer && auctionState.sealedBidActive && auctionState.sealedBidCaptainId && auctionState.sealedBidAmount) {
+              const soldPlayer = auctionState.activePlayer;
+              const soldPrice = auctionState.sealedBidAmount;
+              const winnerId = auctionState.sealedBidCaptainId;
+              
+              // 1. Deduct money from sealed bidder
+              const winner = await storage.getUser(winnerId);
+              if (winner) {
+                await storage.updateUserPurse(winner.id, winner.purse - soldPrice);
+              }
+              
+              // 2. Mark player sold at sealed bid amount
+              await storage.updatePlayerStatus(soldPlayer.id, 'sold', soldPrice, winnerId);
+              
+              // 3. Clear sealed bid from database
+              await storage.clearSealedBid(winnerId);
+              
+              // 4. Check for Shocker and grant to winner
+              if (soldPlayer.hasShocker && soldPlayer.shockerType && winner) {
+                await storage.grantShocker(winnerId, soldPlayer.shockerType);
+                broadcast(wss, 'SHOCKER_REVEALED', { 
+                  playerId: soldPlayer.id, 
+                  shockerType: soldPlayer.shockerType,
+                  winnerId 
+                });
+              }
+              
+              // 5. Reset state
+              auctionState = {
+                activePlayer: null,
+                currentBid: 0,
+                currentBidderId: null,
+                timer: 0,
+                isPaused: true,
+                playersSoldCount: auctionState.playersSoldCount + 1,
+                blockedCaptainId: null,
+                stealModeActive: auctionState.stealModeActive,
+                adminNotification: `SEALED BID REVEALED! Player sold to ${auctionState.sealedBidCaptainName} at sealed price!`,
+                secondHighestBid: 0,
+                secondHighestBidderId: null,
+                fakeBidActive: false,
+                fakeBidCaptainId: null,
+                sealedBidActive: false,
+                sealedBidCaptainId: null,
+                sealedBidAmount: null,
+                sealedBidCaptainName: null,
+              };
+              
+              broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+              broadcast(wss, 'SOLD_ANIMATION', { player: soldPlayer, price: soldPrice, winnerId });
+              broadcast(wss, 'SEALED_BID_REVEALED', { captainName: winner?.teamName || winner?.username, amount: soldPrice });
+              broadcast(wss, 'REFRESH_DATA', {});
+              
+              console.log(`[SEALED BID] Revealed - Player ${soldPlayer.name} sold to ${winner?.teamName} for ${soldPrice}`);
             }
           }
         }

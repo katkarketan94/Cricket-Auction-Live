@@ -87,4 +87,9 @@ export type AuctionState = {
   secondHighestBidderId: number | null; // Track second highest bidder
   fakeBidActive: boolean; // Whether current leading bid is a fake bid
   fakeBidCaptainId: number | null; // Captain who used fake bid on current auction
+  // Sealed bid tracking (only admin sees details)
+  sealedBidActive: boolean; // Whether there's an active sealed bid on current player
+  sealedBidCaptainId: number | null; // Captain who placed sealed bid
+  sealedBidAmount: number | null; // The sealed bid amount (only sent to admin)
+  sealedBidCaptainName: string | null; // Captain name for admin display
 };

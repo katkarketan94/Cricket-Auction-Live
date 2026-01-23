@@ -217,6 +217,29 @@ export class DatabaseStorage implements IStorage {
       .returning();
     return user;
   }
+
+  async placeSealedBid(userId: number, amount: number, playerId: number): Promise<User> {
+    const [user] = await db.update(users)
+      .set({ 
+        sealedBidUsed: true,
+        sealedBidAmount: amount,
+        sealedBidPlayerId: playerId
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
+
+  async clearSealedBid(userId: number): Promise<User> {
+    const [user] = await db.update(users)
+      .set({ 
+        sealedBidAmount: null,
+        sealedBidPlayerId: null
+      })
+      .where(eq(users.id, userId))
+      .returning();
+    return user;
+  }
 }
 
 export const storage = new DatabaseStorage();

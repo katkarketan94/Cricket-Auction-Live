@@ -178,6 +178,15 @@ export function useAuctionSocket() {
     }
   };
 
+  const sendSealedBid = (amount: number, bidderId: number) => {
+    if (socketRef.current?.readyState === WebSocket.OPEN) {
+      socketRef.current.send(JSON.stringify({
+        type: 'SEALED_BID',
+        payload: { amount, bidderId }
+      }));
+    }
+  };
+
   return {
     isConnected,
     auctionState,
@@ -185,6 +194,7 @@ export function useAuctionSocket() {
     lastSoldEvent,
     sendBid,
     sendFakeBid,
+    sendSealedBid,
     adminAction,
     sendAdminAction,
   };

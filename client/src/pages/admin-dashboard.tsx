@@ -191,6 +191,35 @@ export default function AdminDashboard() {
                     </span>
                   </ShinyButton>
                 )}
+                
+                {/* Sealed Bid Info & Reveal Button - only admin sees this */}
+                {auctionState?.sealedBidActive && auctionState?.sealedBidAmount && (
+                  <div className="mt-3 p-3 bg-blue-500/20 border border-blue-500/50 rounded-lg">
+                    <div className="text-sm text-blue-300 mb-2 flex items-center gap-2">
+                      🔒 <span className="font-bold">SEALED BID ACTIVE</span>
+                    </div>
+                    <div className="text-xs text-blue-200 mb-2">
+                      <span className="font-bold">{auctionState.sealedBidCaptainName}</span> has placed a sealed bid of{' '}
+                      <span className="font-bold text-blue-400">{formatCurrency(auctionState.sealedBidAmount)}</span>
+                    </div>
+                    {auctionState.currentBid < auctionState.sealedBidAmount && (
+                      <ShinyButton 
+                        onClick={() => adminAction('REVEAL_SEALED_BID')} 
+                        variant="default" 
+                        size="sm" 
+                        className="w-full bg-blue-600 hover:bg-blue-700"
+                        data-testid="button-reveal-sealed-bid"
+                      >
+                        🔒 REVEAL & SELL to {auctionState.sealedBidCaptainName} at {formatCurrency(auctionState.sealedBidAmount)}
+                      </ShinyButton>
+                    )}
+                    {auctionState.currentBid >= auctionState.sealedBidAmount && (
+                      <div className="text-xs text-red-400 text-center">
+                        Current bid exceeds sealed amount - will be voided on next bid
+                      </div>
+                    )}
+                  </div>
+                )}
               </div>
 
               {/* Quick Stats */}

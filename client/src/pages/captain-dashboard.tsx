@@ -15,12 +15,14 @@ const BID_INCREMENT = 5000;
 export default function CaptainDashboard() {
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
-  const { auctionState, sendBid, sendFakeBid, sendAdminAction, isConnected, lastSoldEvent } = useAuctionSocket();
+  const { auctionState, sendBid, sendFakeBid, sendSealedBid, sendAdminAction, isConnected, lastSoldEvent } = useAuctionSocket();
   const { data: teams } = useTeams();
   const { data: players } = usePlayers();
   const [bidAmount, setBidAmount] = useState(BID_INCREMENT);
   const [stopTargetId, setStopTargetId] = useState<number | null>(null);
   const [stealPlayerId, setStealPlayerId] = useState<number | null>(null);
+  const [sealedBidAmount, setSealedBidAmount] = useState<number>(0);
+  const [showSealedBidInput, setShowSealedBidInput] = useState(false);
 
   if (!user || user.role !== 'captain') {
     setLocation("/login");
@@ -451,6 +453,78 @@ export default function CaptainDashboard() {
                       🎭 FAKE BID {formatCurrency(bidAmount)}
                     </span>
                   </ShinyButton>
+                )}
+                
+                {/* Sealed Bid Section - only show if captain has unused sealed bid token */}
+                {myTeam?.hasSealedBid && !myTeam?.sealedBidUsed && !auctionState?.isPaused && auctionState?.timer > 0 && (
+                  <div className="mt-3 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+                    {!showSealedBidInput ? (
+                      <ShinyButton 
+                        size="lg"
+                        className="w-full h-12 text-lg font-display font-bold tracking-widest uppercase" 
+                        variant="outline"
+                        onClick={() => {
+                          setSealedBidAmount(Math.max(currentBid + BID_INCREMENT, minBid));
+                          setShowSealedBidInput(true);
+                        }}
+                        data-testid="button-show-sealed-bid"
+                      >
+                        <span className="flex items-center gap-2 text-blue-400">
+                          🔒 PLACE SEALED BID
+                        </span>
+                      </ShinyButton>
+                    ) : (
+                      <div className="space-y-2">
+                        <div className="text-xs text-blue-300 text-center mb-2">
+                          Enter your secret max bid. Only auctioneer sees this.
+                        </div>
+                        <div className="flex gap-2">
+                          <Input
+                            type="number"
+                            value={sealedBidAmount}
+                            onChange={(e) => setSealedBidAmount(Number(e.target.value))}
+                            min={currentBid + BID_INCREMENT}
+                            max={purse}
+                            step={BID_INCREMENT}
+                            className="flex-1 text-center font-mono text-lg"
+                            data-testid="input-sealed-bid-amount"
+                          />
+                        </div>
+                        <div className="flex gap-2">
+                          <ShinyButton 
+                            size="sm"
+                            variant="outline"
+                            className="flex-1"
+                            onClick={() => setShowSealedBidInput(false)}
+                            data-testid="button-cancel-sealed-bid"
+                          >
+                            Cancel
+                          </ShinyButton>
+                          <ShinyButton 
+                            size="sm"
+                            variant="default"
+                            className="flex-1 bg-blue-600 hover:bg-blue-700"
+                            disabled={sealedBidAmount <= currentBid || sealedBidAmount > purse}
+                            onClick={() => {
+                              if (user) {
+                                sendSealedBid(sealedBidAmount, user.id);
+                                setShowSealedBidInput(false);
+                              }
+                            }}
+                            data-testid="button-confirm-sealed-bid"
+                          >
+                            🔒 CONFIRM {formatCurrency(sealedBidAmount)}
+                          </ShinyButton>
+                        </div>
+                        {sealedBidAmount > purse && (
+                          <p className="text-center text-xs text-red-400">Exceeds your purse!</p>
+                        )}
+                        {sealedBidAmount <= currentBid && (
+                          <p className="text-center text-xs text-red-400">Must be higher than current bid!</p>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             </Card>
