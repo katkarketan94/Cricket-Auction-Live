@@ -435,42 +435,51 @@ export default function CaptainDashboard() {
                   <p className="text-center text-sm text-red-500 font-bold uppercase mt-1">Exceeds purse limit!</p>
                 )}
                 
-                {/* Fake Bid Button - only show if captain has unused fake bid token */}
-                {myTeam?.hasFakeBid && !myTeam?.fakeBidUsed && !auctionState?.isPaused && auctionState?.timer > 0 && (
+                {/* Fake Bid Button - always visible, disabled until token acquired */}
+                {!auctionState?.isPaused && auctionState?.timer > 0 && (
                   <ShinyButton 
                     size="lg"
-                    className="w-full h-12 text-lg font-display font-bold tracking-widest uppercase mt-3" 
+                    className={`w-full h-12 text-lg font-display font-bold tracking-widest uppercase mt-3 ${
+                      !(myTeam?.hasFakeBid && !myTeam?.fakeBidUsed) ? 'opacity-40' : ''
+                    }`}
                     variant="outline"
-                    disabled={!canAfford || !isValidBid || isMyBid}
+                    disabled={!(myTeam?.hasFakeBid && !myTeam?.fakeBidUsed) || !canAfford || !isValidBid || isMyBid}
                     onClick={() => {
-                      if (user) {
+                      if (user && myTeam?.hasFakeBid && !myTeam?.fakeBidUsed) {
                         sendFakeBid(bidAmount, user.id);
                       }
                     }}
                     data-testid="button-fake-bid"
                   >
-                    <span className="flex items-center gap-2 text-amber-400">
-                      🎭 FAKE BID {formatCurrency(bidAmount)}
+                    <span className={`flex items-center gap-2 ${myTeam?.hasFakeBid && !myTeam?.fakeBidUsed ? 'text-amber-400' : 'text-muted-foreground'}`}>
+                      🎭 FAKE BID {myTeam?.hasFakeBid && !myTeam?.fakeBidUsed ? formatCurrency(bidAmount) : '(No Token)'}
                     </span>
                   </ShinyButton>
                 )}
                 
-                {/* Sealed Bid Section - only show if captain has unused sealed bid token */}
-                {myTeam?.hasSealedBid && !myTeam?.sealedBidUsed && !auctionState?.isPaused && auctionState?.timer > 0 && (
-                  <div className="mt-3 p-3 bg-blue-500/10 border border-blue-500/30 rounded-lg">
+                {/* Sealed Bid Section - always visible, disabled until token acquired */}
+                {!auctionState?.isPaused && auctionState?.timer > 0 && (
+                  <div className={`mt-3 p-3 rounded-lg border ${
+                    myTeam?.hasSealedBid && !myTeam?.sealedBidUsed 
+                      ? 'bg-blue-500/10 border-blue-500/30' 
+                      : 'bg-white/5 border-white/10 opacity-40'
+                  }`}>
                     {!showSealedBidInput ? (
                       <ShinyButton 
                         size="lg"
                         className="w-full h-12 text-lg font-display font-bold tracking-widest uppercase" 
                         variant="outline"
+                        disabled={!(myTeam?.hasSealedBid && !myTeam?.sealedBidUsed)}
                         onClick={() => {
-                          setSealedBidAmount(Math.max(currentBid + BID_INCREMENT, minBid));
-                          setShowSealedBidInput(true);
+                          if (myTeam?.hasSealedBid && !myTeam?.sealedBidUsed) {
+                            setSealedBidAmount(Math.max(currentBid + BID_INCREMENT, minBid));
+                            setShowSealedBidInput(true);
+                          }
                         }}
                         data-testid="button-show-sealed-bid"
                       >
-                        <span className="flex items-center gap-2 text-blue-400">
-                          🔒 PLACE SEALED BID
+                        <span className={`flex items-center gap-2 ${myTeam?.hasSealedBid && !myTeam?.sealedBidUsed ? 'text-blue-400' : 'text-muted-foreground'}`}>
+                          🔒 SEALED BID {!(myTeam?.hasSealedBid && !myTeam?.sealedBidUsed) && '(No Token)'}
                         </span>
                       </ShinyButton>
                     ) : (
