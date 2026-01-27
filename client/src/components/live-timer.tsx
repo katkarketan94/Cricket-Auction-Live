@@ -20,7 +20,7 @@ export function LiveTimer({ seconds, compact }: LiveTimerProps) {
           key={seconds}
           initial={{ scale: 0.9, opacity: 0.5 }}
           animate={{ scale: 1, opacity: 1 }}
-          className={`text-sm font-display font-bold tabular-nums ${getColor(seconds)}`}
+          className="font-display font-bold tabular-nums text-yellow-400 text-[18px]"
         >
           {seconds}s
         </motion.div>
