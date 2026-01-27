@@ -179,6 +179,52 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     res.json(updated);
   });
 
+  // Admin: Assign player to a team with price
+  app.post('/api/players/:id/assign', async (req, res) => {
+    if (!req.isAuthenticated() || !(req.user as any)?.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    const playerId = Number(req.params.id);
+    const { captainId, price } = req.body;
+    
+    if (!captainId || price === undefined || price === null) {
+      return res.status(400).json({ message: "Captain ID and price are required" });
+    }
+    
+    const player = await storage.getPlayer(playerId);
+    if (!player) return res.status(404).json({ message: "Player not found" });
+    
+    // Only allow assignment for available, waiting, or unsold players
+    const allowedStatuses = ['available', 'waiting', 'unsold'];
+    if (!allowedStatuses.includes(player.status)) {
+      return res.status(400).json({ message: `Cannot assign player with status '${player.status}'` });
+    }
+    
+    // Prevent assigning the current active player
+    if (auctionState.activePlayer?.id === playerId) {
+      return res.status(400).json({ message: "Cannot assign the currently active auction player" });
+    }
+    
+    const captain = await storage.getUser(captainId);
+    if (!captain || captain.role !== 'captain') {
+      return res.status(400).json({ message: "Invalid captain" });
+    }
+    
+    // Check if captain can afford
+    if (captain.purse < price) {
+      return res.status(400).json({ message: "Team cannot afford this player" });
+    }
+    
+    const updated = await storage.assignPlayerToTeam(playerId, captainId, price);
+    
+    // Update auction state and broadcast
+    auctionState.playersSoldCount++;
+    broadcast(wss, WS_EVENTS.AUCTION_STATE, auctionState);
+    broadcast(wss, 'REFRESH_DATA', {});
+    
+    res.json(updated);
+  });
+
   // === WebSocket Server ===
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 

@@ -28,9 +28,11 @@ export default function AdminDashboard() {
   const [editPrice, setEditPrice] = useState<string>("");
   const [editTeamId, setEditTeamId] = useState<string>("");
   
-  // Vice captain assignment state
+  // Player assignment state
   const [vcPlayerId, setVcPlayerId] = useState<string>("");
   const [vcCaptainId, setVcCaptainId] = useState<string>("");
+  const [assignRole, setAssignRole] = useState<string>("vice-captain");
+  const [assignPrice, setAssignPrice] = useState<string>("");
 
   const formatCurrency = (amount: number) => {
     return `₹${amount.toLocaleString('en-IN')}`;
@@ -52,7 +54,7 @@ export default function AdminDashboard() {
     }
   });
   
-  // Mutation to assign vice captain
+  // Mutation to assign vice captain (no price)
   const assignViceCaptain = useMutation({
     mutationFn: async ({ playerId, captainId }: { playerId: number, captainId: number }) => {
       return await apiRequest('POST', `/api/players/${playerId}/vice-captain`, { captainId });
@@ -62,19 +64,54 @@ export default function AdminDashboard() {
       queryClient.invalidateQueries({ queryKey: ['/api/teams'] });
       setVcPlayerId("");
       setVcCaptainId("");
+      setAssignRole("vice-captain");
+      setAssignPrice("");
       toast({ title: "Vice Captain Assigned", description: "Player has been assigned to the team" });
     },
     onError: (error: any) => {
       toast({ title: "Error", description: error.message || "Failed to assign vice captain", variant: "destructive" });
     }
   });
+
+  // Mutation to assign player with price
+  const assignPlayer = useMutation({
+    mutationFn: async ({ playerId, captainId, price }: { playerId: number, captainId: number, price: number }) => {
+      return await apiRequest('POST', `/api/players/${playerId}/assign`, { captainId, price });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/players'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/teams'] });
+      setVcPlayerId("");
+      setVcCaptainId("");
+      setAssignRole("vice-captain");
+      setAssignPrice("");
+      toast({ title: "Player Assigned", description: "Player has been assigned to the team" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to assign player", variant: "destructive" });
+    }
+  });
   
-  const handleAssignViceCaptain = () => {
+  const handleAssignPlayer = () => {
     if (!vcPlayerId || !vcCaptainId) return;
-    assignViceCaptain.mutate({
-      playerId: parseInt(vcPlayerId),
-      captainId: parseInt(vcCaptainId)
-    });
+    
+    if (assignRole === "vice-captain") {
+      assignViceCaptain.mutate({
+        playerId: parseInt(vcPlayerId),
+        captainId: parseInt(vcCaptainId)
+      });
+    } else {
+      const price = parseInt(assignPrice) || 0;
+      if (price <= 0) {
+        toast({ title: "Error", description: "Please enter a valid price", variant: "destructive" });
+        return;
+      }
+      assignPlayer.mutate({
+        playerId: parseInt(vcPlayerId),
+        captainId: parseInt(vcCaptainId),
+        price
+      });
+    }
   };
   
   const handleStartEdit = (player: Player) => {
@@ -386,11 +423,11 @@ export default function AdminDashboard() {
                 <p className="text-xs text-muted-foreground text-center mt-2">Makes all players available again</p>
               </div>
 
-              {/* Vice Captain Assignment */}
+              {/* Player Assignment (Vice Captain or Regular Player) */}
               <div className="pt-4 border-t border-white/10">
                 <div className="space-y-3 p-4 rounded-lg bg-black/20 border border-white/5">
                   <label className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-2">
-                    <UserPlus className="w-3 h-3" /> Assign Vice Captain
+                    <UserPlus className="w-3 h-3" /> Assign Player to Team
                   </label>
                   <p className="text-[10px] text-muted-foreground">Directly assign a player to a team (no auction)</p>
                   <Select onValueChange={setVcPlayerId} value={vcPlayerId}>
@@ -417,15 +454,34 @@ export default function AdminDashboard() {
                       ))}
                     </SelectContent>
                   </Select>
+                  <Select onValueChange={setAssignRole} value={assignRole}>
+                    <SelectTrigger className="bg-background border-white/10" data-testid="select-assign-role">
+                      <SelectValue placeholder="Select role..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="vice-captain">Vice Captain (No Price)</SelectItem>
+                      <SelectItem value="player">Player (With Price)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {assignRole === "player" && (
+                    <Input
+                      type="number"
+                      placeholder="Enter price..."
+                      value={assignPrice}
+                      onChange={(e) => setAssignPrice(e.target.value)}
+                      className="bg-background border-white/10"
+                      data-testid="input-assign-price"
+                    />
+                  )}
                   <ShinyButton 
-                    onClick={handleAssignViceCaptain}
-                    disabled={!vcPlayerId || !vcCaptainId || assignViceCaptain.isPending}
+                    onClick={handleAssignPlayer}
+                    disabled={!vcPlayerId || !vcCaptainId || (assignRole === "player" && !assignPrice) || assignViceCaptain.isPending || assignPlayer.isPending}
                     className="w-full"
                     variant="outline"
                     data-testid="button-assign-vc"
                   >
                     <UserPlus className="w-4 h-4 mr-2" />
-                    {assignViceCaptain.isPending ? "Assigning..." : "Assign to Team"}
+                    {(assignViceCaptain.isPending || assignPlayer.isPending) ? "Assigning..." : assignRole === "vice-captain" ? "Assign as Vice Captain" : "Assign as Player"}
                   </ShinyButton>
                 </div>
               </div>
