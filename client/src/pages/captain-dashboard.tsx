@@ -179,7 +179,7 @@ export default function CaptainDashboard() {
       <main className="flex-1 p-2 flex gap-2 min-h-0">
         
         {/* Left Panel - Purse, Squad, Powers */}
-        <div className="w-64 shrink-0 flex flex-col gap-2 text-[18px]">
+        <div className="flex-1 flex flex-col gap-2 text-[18px]">
           
           {/* Connection Warning */}
           {!isConnected && (
@@ -400,7 +400,7 @@ export default function CaptainDashboard() {
         </div>
 
         {/* Center - Active Player */}
-        <div className="flex-1 flex flex-col min-h-0">
+        <div className="w-72 shrink-0 flex flex-col min-h-0">
           {activePlayer ? (
             <Card className="flex-1 bg-black/40 border-white/10 p-4 flex flex-col justify-between">
               {/* Top Section: Player Image + Info */}
