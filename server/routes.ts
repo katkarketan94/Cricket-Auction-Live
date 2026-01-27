@@ -35,7 +35,7 @@ let auctionState: AuctionState = {
 
 // DEBUG MODE: Auto-cycle through players for testing
 let DEBUG_AUTO_ADVANCE = false;
-const DEBUG_TIMER_SECONDS = 120;
+const DEBUG_TIMER_SECONDS = 30;
 
 // Broadcast helper
 function broadcast(wss: WebSocketServer, type: string, payload: any) {
