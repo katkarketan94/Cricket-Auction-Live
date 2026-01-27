@@ -165,7 +165,6 @@ export default function CaptainDashboard() {
           </Card>
         </div>
       )}
-
       {/* Compact Header */}
       <header className="h-10 border-b border-white/10 flex items-center justify-between px-3 bg-secondary/30 backdrop-blur-md shrink-0">
         <div className="font-display text-sm font-bold tracking-wider text-white">CAPTAIN'S DASHBOARD</div>
@@ -176,12 +175,11 @@ export default function CaptainDashboard() {
           </ShinyButton>
         </div>
       </header>
-
       {/* Main Content - Horizontal Layout for 4:3 */}
       <main className="flex-1 p-2 flex gap-2 min-h-0">
         
         {/* Left Panel - Purse, Squad, Powers */}
-        <div className="w-64 shrink-0 flex flex-col gap-2">
+        <div className="w-64 shrink-0 flex flex-col gap-2 text-[18px]">
           
           {/* Connection Warning */}
           {!isConnected && (
