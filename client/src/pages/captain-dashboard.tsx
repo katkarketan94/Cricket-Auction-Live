@@ -116,19 +116,19 @@ export default function CaptainDashboard() {
               <h2 className="text-xl font-display font-bold text-purple-300 uppercase tracking-wider mb-2">
                 RELIEVE A PLAYER!
               </h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-base text-muted-foreground">
                 You must immediately release one player from your team. 
                 <span className="text-red-400 font-bold"> No refund will be given.</span>
               </p>
             </div>
             
             <div className="space-y-2 mb-4">
-              <label className="text-xs uppercase text-muted-foreground font-bold">Select Player to Relieve:</label>
+              <label className="text-sm uppercase text-muted-foreground font-bold">Select Player to Relieve:</label>
               <Select 
                 value={relievePlayerId?.toString() || ""} 
                 onValueChange={(val) => setRelievePlayerId(Number(val))}
               >
-                <SelectTrigger className="w-full bg-black/30 border-purple-500/30" data-testid="select-relieve-player">
+                <SelectTrigger className="w-full bg-black/30 border-purple-500/30 text-base" data-testid="select-relieve-player">
                   <SelectValue placeholder="Choose a player..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -144,7 +144,7 @@ export default function CaptainDashboard() {
             <ShinyButton
               variant="destructive"
               size="lg"
-              className="w-full"
+              className="w-full text-base"
               disabled={!relievePlayerId}
               onClick={() => {
                 if (user && relievePlayerId) {
@@ -158,44 +158,44 @@ export default function CaptainDashboard() {
             </ShinyButton>
             
             {relievablePlayers.length === 0 && (
-              <p className="text-center text-xs text-amber-400 mt-3">
+              <p className="text-center text-sm text-amber-400 mt-3">
                 You have no players to relieve. Contact the auctioneer.
               </p>
             )}
           </Card>
         </div>
       )}
-      {/* Compact Header */}
-      <header className="h-10 border-b border-white/10 flex items-center justify-between px-3 bg-secondary/30 backdrop-blur-md shrink-0">
-        <div className="font-display text-sm font-bold tracking-wider text-white">CAPTAIN'S DASHBOARD</div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">{myTeam?.teamName}</span>
+      {/* Header */}
+      <header className="h-12 border-b border-white/10 flex items-center justify-between px-4 bg-secondary/30 backdrop-blur-md shrink-0">
+        <div className="font-display text-base font-bold tracking-wider text-white">CAPTAIN'S DASHBOARD</div>
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-muted-foreground">{myTeam?.teamName}</span>
           <ShinyButton variant="ghost" size="icon" onClick={() => logout()} data-testid="button-logout">
             <LogOut className="w-4 h-4" />
           </ShinyButton>
         </div>
       </header>
       {/* Main Content - Horizontal Layout for 4:3 */}
-      <main className="flex-1 p-2 flex gap-2 min-h-0">
+      <main className="flex-1 p-3 flex gap-3 min-h-0">
         
         {/* Left Panel - Purse, Squad, Powers */}
-        <div className="w-1/2 flex flex-col gap-2 text-[18px]">
+        <div className="w-1/2 flex flex-col gap-3">
           
           {/* Connection Warning */}
           {!isConnected && (
-            <div className="bg-red-500/20 border border-red-500/50 px-2 py-1 rounded flex items-center gap-1 text-red-200 text-xs font-bold animate-pulse">
-              <AlertTriangle className="w-3 h-3" /> DISCONNECTED
+            <div className="bg-red-500/20 border border-red-500/50 px-3 py-2 rounded flex items-center gap-2 text-red-200 text-sm font-bold animate-pulse">
+              <AlertTriangle className="w-4 h-4" /> DISCONNECTED
             </div>
           )}
 
           {/* Salary Sneeze Penalty Indicator */}
           {isSalarySneezed && (
-            <Card className="bg-gradient-to-r from-orange-600/80 to-amber-600/80 border-orange-400 p-2" data-testid="card-salary-sneeze">
-              <div className="flex items-center gap-2">
-                <Zap className="w-5 h-5 text-yellow-300" />
+            <Card className="bg-gradient-to-r from-orange-600/80 to-amber-600/80 border-orange-400 p-3" data-testid="card-salary-sneeze">
+              <div className="flex items-center gap-3">
+                <Zap className="w-6 h-6 text-yellow-300" />
                 <div>
-                  <div className="text-sm font-display font-bold text-white">SALARY SNEEZE!</div>
-                  <div className="text-xs text-orange-100">3x increment (₹15,000 min) for {auctionState?.salarySneezeRoundsLeft} lot{(auctionState?.salarySneezeRoundsLeft || 0) > 1 ? 's' : ''}</div>
+                  <div className="text-base font-display font-bold text-white">SALARY SNEEZE!</div>
+                  <div className="text-sm text-orange-100">3x increment (₹15,000 min) for {auctionState?.salarySneezeRoundsLeft} lot{(auctionState?.salarySneezeRoundsLeft || 0) > 1 ? 's' : ''}</div>
                 </div>
               </div>
             </Card>
@@ -203,79 +203,79 @@ export default function CaptainDashboard() {
 
           {/* Victory Banner */}
           {justWon && lastSoldEvent && (
-            <Card className="bg-gradient-to-r from-emerald-600 to-emerald-500 border-emerald-400 p-2 animate-pulse" data-testid="card-victory">
-              <div className="flex items-center gap-2">
-                <Trophy className="w-5 h-5 text-yellow-300" />
+            <Card className="bg-gradient-to-r from-emerald-600 to-emerald-500 border-emerald-400 p-3 animate-pulse" data-testid="card-victory">
+              <div className="flex items-center gap-3">
+                <Trophy className="w-6 h-6 text-yellow-300" />
                 <div>
-                  <div className="text-sm font-display font-bold text-white">YOU WON!</div>
-                  <div className="text-xs text-emerald-100">{lastSoldEvent.player.name} - {formatCurrency(lastSoldEvent.price)}</div>
+                  <div className="text-base font-display font-bold text-white">YOU WON!</div>
+                  <div className="text-sm text-emerald-100">{lastSoldEvent.player.name} - {formatCurrency(lastSoldEvent.price)}</div>
                 </div>
               </div>
             </Card>
           )}
 
-          {/* Purse Card - Compact */}
-          <Card className="bg-gradient-to-br from-slate-900 to-slate-800 border-white/10 p-3 relative overflow-hidden">
-            <div className="absolute top-1 right-1 opacity-10">
-              <HandCoins className="w-12 h-12" />
+          {/* Purse Card */}
+          <Card className="bg-gradient-to-br from-slate-900 to-slate-800 border-white/10 p-4 relative overflow-hidden">
+            <div className="absolute top-2 right-2 opacity-10">
+              <HandCoins className="w-14 h-14" />
             </div>
             <div className="relative z-10">
-              <h2 className="text-[10px] font-tech uppercase text-muted-foreground tracking-widest">Your Purse</h2>
-              <div className="text-2xl font-display font-bold text-accent gold-gradient-text" data-testid="text-purse">
+              <h2 className="text-sm font-tech uppercase text-muted-foreground tracking-widest">Your Purse</h2>
+              <div className="text-3xl font-display font-bold text-accent gold-gradient-text" data-testid="text-purse">
                 {formatCurrency(purse)}
               </div>
             </div>
           </Card>
 
-          {/* Squad - Compact Scrollable */}
-          <Card className="bg-slate-900/50 border-white/10 p-2 flex-1 min-h-0 flex flex-col">
-            <div className="flex items-center gap-1 mb-1">
-              <Users className="w-3 h-3 text-primary" />
-              <h3 className="font-display text-xs uppercase tracking-wider text-white">Squad ({myPlayers.length})</h3>
+          {/* Squad - Scrollable */}
+          <Card className="bg-slate-900/50 border-white/10 p-3 flex-1 min-h-0 flex flex-col">
+            <div className="flex items-center gap-2 mb-2">
+              <Users className="w-4 h-4 text-primary" />
+              <h3 className="font-display text-sm uppercase tracking-wider text-white">Squad ({myPlayers.length})</h3>
             </div>
             <div className="flex-1 overflow-y-auto space-y-1">
               {myPlayers.length > 0 ? (
                 myPlayers.map((player) => (
                   <div 
                     key={player.id} 
-                    className="flex items-center justify-between bg-white/5 rounded px-2 py-1 border border-white/5"
+                    className="flex items-center justify-between bg-white/5 rounded px-3 py-2 border border-white/5"
                     data-testid={`card-player-${player.id}`}
                   >
-                    <span className="font-display text-white truncate text-[18px]" data-testid={`text-player-name-${player.id}`}>
+                    <span className="font-display text-white truncate text-lg" data-testid={`text-player-name-${player.id}`}>
                       {player.soldPrice === null && <span className="text-purple-400">(VC) </span>}
                       {player.name}
                     </span>
-                    <span className="font-display text-emerald-400 shrink-0 text-[18px]" data-testid={`text-player-price-${player.id}`}>
+                    <span className="font-display text-emerald-400 shrink-0 text-lg" data-testid={`text-player-price-${player.id}`}>
                       {player.soldPrice === null ? <span className="text-purple-400">Vice Captain</span> : formatCurrency(player.soldPrice)}
                     </span>
                   </div>
                 ))
               ) : (
-                <div className="text-center text-muted-foreground text-xs py-2 bg-white/5 rounded border border-white/5 border-dashed">
+                <div className="text-center text-muted-foreground text-sm py-3 bg-white/5 rounded border border-white/5 border-dashed">
                   No players yet
                 </div>
               )}
             </div>
           </Card>
 
-          {/* Powers - Compact */}
-          <Card className="bg-slate-900/50 border-white/10 p-2">
-            <div className="flex items-center gap-1 mb-1">
-              <Zap className="w-3 h-3 text-amber-400" />
-              <h3 className="font-display text-xs uppercase tracking-wider text-white">Powers</h3>
+          {/* Powers */}
+          <Card className="bg-slate-900/50 border-white/10 p-3">
+            <div className="flex items-center gap-2 mb-2">
+              <Zap className="w-4 h-4 text-amber-400" />
+              <h3 className="font-display text-sm uppercase tracking-wider text-white">Powers</h3>
             </div>
             
             {/* STOP Power with Target Selection */}
             {!myTeam?.stopUsed && (
-              <div className="mb-2">
-                <div className="text-[9px] text-muted-foreground uppercase mb-1">Block Captain</div>
-                <div className="flex gap-1">
+              <div className="mb-3">
+                <div className="text-sm text-muted-foreground uppercase mb-2">Block Captain</div>
+                <div className="flex gap-2">
                   <Select 
                     value={stopTargetId?.toString() || ""} 
                     onValueChange={(val) => setStopTargetId(Number(val))}
                     disabled={!activePlayer || auctionState?.isPaused}
                   >
-                    <SelectTrigger className="h-7 text-[10px] bg-slate-800 border-red-500/30 flex-1" data-testid="select-stop-target">
+                    <SelectTrigger className="h-9 text-sm bg-slate-800 border-red-500/30 flex-1" data-testid="select-stop-target">
                       <SelectValue placeholder="Select captain..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -289,7 +289,7 @@ export default function CaptainDashboard() {
                   <ShinyButton
                     variant="outline"
                     size="sm"
-                    className={`text-[10px] border-red-500/50 text-red-400 shrink-0`}
+                    className="text-sm border-red-500/50 text-red-400 shrink-0"
                     disabled={!activePlayer || !stopTargetId || auctionState?.isPaused}
                     onClick={() => {
                       if (stopTargetId) {
@@ -299,7 +299,7 @@ export default function CaptainDashboard() {
                     }}
                     data-testid="button-stop-power"
                   >
-                    <Ban className="w-3 h-3 mr-0.5" />
+                    <Ban className="w-4 h-4 mr-1" />
                     STOP
                   </ShinyButton>
                 </div>
@@ -307,21 +307,21 @@ export default function CaptainDashboard() {
             )}
             
             {myTeam?.stopUsed && (
-              <div className="mb-2 text-[10px] text-muted-foreground bg-white/5 rounded px-2 py-1 text-center">
+              <div className="mb-3 text-sm text-muted-foreground bg-white/5 rounded px-3 py-2 text-center">
                 STOP power used
               </div>
             )}
 
             {/* STEAL Power with Player Selection */}
             {auctionState?.stealModeActive && !myTeam?.stealUsed && (
-              <div className="mb-2">
-                <div className="text-[9px] text-muted-foreground uppercase mb-1">Steal Player (Cost: Bid - ₹25K)</div>
-                <div className="flex gap-1">
+              <div className="mb-3">
+                <div className="text-sm text-muted-foreground uppercase mb-2">Steal Player (Cost: Bid - ₹25K)</div>
+                <div className="flex gap-2">
                   <Select 
                     value={stealPlayerId?.toString() || ""} 
                     onValueChange={(val) => setStealPlayerId(Number(val))}
                   >
-                    <SelectTrigger className="h-7 text-[10px] bg-slate-800 border-purple-500/30 flex-1" data-testid="select-steal-player">
+                    <SelectTrigger className="h-9 text-sm bg-slate-800 border-purple-500/30 flex-1" data-testid="select-steal-player">
                       <SelectValue placeholder="Select player..." />
                     </SelectTrigger>
                     <SelectContent>
@@ -343,7 +343,7 @@ export default function CaptainDashboard() {
                   <ShinyButton
                     variant="outline"
                     size="sm"
-                    className={`text-[10px] border-purple-500/50 text-purple-400 shrink-0`}
+                    className="text-sm border-purple-500/50 text-purple-400 shrink-0"
                     disabled={!stealPlayerId}
                     onClick={() => {
                       if (stealPlayerId) {
@@ -353,7 +353,7 @@ export default function CaptainDashboard() {
                     }}
                     data-testid="button-steal-power"
                   >
-                    <Shield className="w-3 h-3 mr-0.5" />
+                    <Shield className="w-4 h-4 mr-1" />
                     STEAL
                   </ShinyButton>
                 </div>
@@ -361,39 +361,39 @@ export default function CaptainDashboard() {
             )}
             
             {!auctionState?.stealModeActive && !myTeam?.stealUsed && (
-              <div className="mb-2 text-[10px] text-muted-foreground bg-white/5 rounded px-2 py-1 text-center">
+              <div className="mb-3 text-sm text-muted-foreground bg-white/5 rounded px-3 py-2 text-center">
                 STEAL waiting for admin activation
               </div>
             )}
             
             {myTeam?.stealUsed && (
-              <div className="mb-2 text-[10px] text-muted-foreground bg-white/5 rounded px-2 py-1 text-center">
+              <div className="mb-3 text-sm text-muted-foreground bg-white/5 rounded px-3 py-2 text-center">
                 STEAL power used
               </div>
             )}
             
             {isBlocked && (
-              <div className="mt-1 bg-red-500/20 border border-red-500/50 rounded px-2 py-1 text-center">
-                <span className="text-red-400 text-[10px] font-bold uppercase">BLOCKED!</span>
+              <div className="mt-2 bg-red-500/20 border border-red-500/50 rounded px-3 py-2 text-center">
+                <span className="text-red-400 text-sm font-bold uppercase">BLOCKED!</span>
               </div>
             )}
             
             {/* Shocker Tokens */}
-            <div className="mt-1 flex flex-wrap gap-0.5">
+            <div className="mt-2 flex flex-wrap gap-1">
               {myTeam?.hasFakeBid && !myTeam?.fakeBidUsed && (
-                <span className="bg-amber-500/20 text-amber-400 text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border border-amber-500/30">Fake Bid</span>
+                <span className="bg-amber-500/20 text-amber-400 text-sm px-2 py-1 rounded-full uppercase font-bold border border-amber-500/30">Fake Bid</span>
               )}
               {myTeam?.hasSealedBid && !myTeam?.sealedBidUsed && (
-                <span className="bg-blue-500/20 text-blue-400 text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border border-blue-500/30">Sealed</span>
+                <span className="bg-blue-500/20 text-blue-400 text-sm px-2 py-1 rounded-full uppercase font-bold border border-blue-500/30">Sealed</span>
               )}
               {myTeam?.hasDiscount && (
-                <span className="bg-green-500/20 text-green-400 text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border border-green-500/30" data-testid="token-next-player-discount">Next Player Discount</span>
+                <span className="bg-green-500/20 text-green-400 text-sm px-2 py-1 rounded-full uppercase font-bold border border-green-500/30" data-testid="token-next-player-discount">Next Player Discount</span>
               )}
               {(myTeam?.salarySneezeRounds || 0) > 0 && (
-                <span className="bg-orange-500/20 text-orange-400 text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border border-orange-500/30">Sneeze({myTeam?.salarySneezeRounds})</span>
+                <span className="bg-orange-500/20 text-orange-400 text-sm px-2 py-1 rounded-full uppercase font-bold border border-orange-500/30">Sneeze({myTeam?.salarySneezeRounds})</span>
               )}
               {myTeam?.hasRelieve && (
-                <span className="bg-purple-500/20 text-purple-400 text-[8px] px-1.5 py-0.5 rounded-full uppercase font-bold border border-purple-500/30">Relieve</span>
+                <span className="bg-purple-500/20 text-purple-400 text-sm px-2 py-1 rounded-full uppercase font-bold border border-purple-500/30">Relieve</span>
               )}
             </div>
           </Card>
@@ -413,7 +413,7 @@ export default function CaptainDashboard() {
                     <div className="w-full h-full flex items-center justify-center text-5xl font-display bg-slate-800">{activePlayer.name.charAt(0)}</div>
                   )}
                   {auctionState?.isPaused && (
-                    <div className="absolute inset-0 bg-black/70 flex items-center justify-center font-bold text-red-500 tracking-widest uppercase text-sm">Paused</div>
+                    <div className="absolute inset-0 bg-black/70 flex items-center justify-center font-bold text-red-500 tracking-widest uppercase text-base">Paused</div>
                   )}
                 </div>
                 
@@ -422,19 +422,19 @@ export default function CaptainDashboard() {
                   <h3 className="text-2xl font-display font-bold text-white uppercase tracking-wide" data-testid="text-player-name">
                     {activePlayer.name}
                   </h3>
-                  <p className="text-primary font-tech uppercase tracking-widest text-sm mb-4" data-testid="text-player-category">
+                  <p className="text-primary font-tech uppercase tracking-widest text-base mb-4" data-testid="text-player-category">
                     {activePlayer.category}
                   </p>
                   
                   <div className="grid grid-cols-3 gap-3">
                     <div className="bg-white/5 p-3 rounded-lg border border-white/5">
-                      <div className="text-[10px] text-muted-foreground uppercase mb-1">Base Price</div>
+                      <div className="text-sm text-muted-foreground uppercase mb-1">Base Price</div>
                       <div className="text-lg font-display font-bold text-primary" data-testid="text-base-price">
                         {formatCurrency(activePlayer.basePrice)}
                       </div>
                     </div>
                     <div className="bg-white/5 p-3 rounded-lg border border-white/5">
-                      <div className="text-[10px] text-muted-foreground uppercase mb-1">Current Bid</div>
+                      <div className="text-sm text-muted-foreground uppercase mb-1">Current Bid</div>
                       <div className="text-lg font-display font-bold text-white" data-testid="text-current-bid">
                         {formatCurrency(currentBid)}
                       </div>
@@ -447,7 +447,7 @@ export default function CaptainDashboard() {
               </div>
 
               {/* Bottom Section: Bid Controls */}
-              <div className="pt-4 border-t border-white/10 text-[18px]">
+              <div className="pt-4 border-t border-white/10">
                 {/* Amount Selector Row */}
                 <div className="flex items-center gap-3 mb-3">
                   <ShinyButton 
@@ -516,13 +516,13 @@ export default function CaptainDashboard() {
                   )}
                 </ShinyButton>
                 
-                <div className="flex justify-between items-center mt-2 text-xs text-muted-foreground">
+                <div className="flex justify-between items-center mt-2 text-sm text-muted-foreground">
                   <span>Min: {formatCurrency(minBid)}</span>
                   <span>Increment: ₹{BID_INCREMENT.toLocaleString('en-IN')}</span>
                 </div>
                 
                 {!canAfford && (
-                  <p className="text-center text-sm text-red-500 font-bold uppercase mt-1">Exceeds purse limit!</p>
+                  <p className="text-center text-base text-red-500 font-bold uppercase mt-2">Exceeds purse limit!</p>
                 )}
                 
                 {/* Fake Bid Button - always visible, disabled until token acquired */}
@@ -574,7 +574,7 @@ export default function CaptainDashboard() {
                       </ShinyButton>
                     ) : (
                       <div className="space-y-2">
-                        <div className="text-xs text-blue-300 text-center mb-2">
+                        <div className="text-sm text-blue-300 text-center mb-2">
                           Enter your secret max bid. Only auctioneer sees this.
                         </div>
                         <div className="flex gap-2">
@@ -593,7 +593,7 @@ export default function CaptainDashboard() {
                           <ShinyButton 
                             size="sm"
                             variant="outline"
-                            className="flex-1"
+                            className="flex-1 text-sm"
                             onClick={() => setShowSealedBidInput(false)}
                             data-testid="button-cancel-sealed-bid"
                           >
@@ -602,7 +602,7 @@ export default function CaptainDashboard() {
                           <ShinyButton 
                             size="sm"
                             variant="default"
-                            className="flex-1 bg-blue-600 hover:bg-blue-700"
+                            className="flex-1 text-sm bg-blue-600 hover:bg-blue-700"
                             disabled={sealedBidAmount <= currentBid || sealedBidAmount > purse}
                             onClick={() => {
                               if (user) {
@@ -616,10 +616,10 @@ export default function CaptainDashboard() {
                           </ShinyButton>
                         </div>
                         {sealedBidAmount > purse && (
-                          <p className="text-center text-xs text-red-400">Exceeds your purse!</p>
+                          <p className="text-center text-sm text-red-400">Exceeds your purse!</p>
                         )}
                         {sealedBidAmount <= currentBid && (
-                          <p className="text-center text-xs text-red-400">Must be higher than current bid!</p>
+                          <p className="text-center text-sm text-red-400">Must be higher than current bid!</p>
                         )}
                       </div>
                     )}
@@ -630,8 +630,8 @@ export default function CaptainDashboard() {
           ) : (
             <Card className="flex-1 bg-black/40 border-white/10 flex items-center justify-center">
               <div className="text-center text-muted-foreground py-8">
-                <Hourglass className="w-10 h-10 mx-auto mb-2 opacity-30" />
-                <div className="text-sm">Waiting for next player...</div>
+                <Hourglass className="w-12 h-12 mx-auto mb-3 opacity-30" />
+                <div className="text-base">Waiting for next player...</div>
               </div>
             </Card>
           )}
