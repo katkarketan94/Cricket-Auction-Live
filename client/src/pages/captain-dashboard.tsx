@@ -241,7 +241,7 @@ export default function CaptainDashboard() {
                     className="flex items-center justify-between bg-white/5 rounded px-2 py-1 border border-white/5"
                     data-testid={`card-player-${player.id}`}
                   >
-                    <span className="text-xs font-display text-white truncate" data-testid={`text-player-name-${player.id}`}>
+                    <span className="font-display text-white truncate text-[18px]" data-testid={`text-player-name-${player.id}`}>
                       {player.soldPrice === null && <span className="text-purple-400">(VC) </span>}
                       {player.name}
                     </span>
