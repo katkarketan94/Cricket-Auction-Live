@@ -90,6 +90,14 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async updatePlayerImage(playerId: number, imageUrl: string): Promise<Player> {
+    const [updated] = await db.update(players)
+      .set({ imageUrl })
+      .where(eq(players.id, playerId))
+      .returning();
+    return updated;
+  }
+
   async updateSoldPlayerDetails(playerId: number, newPrice: number, newTeamId: number, oldTeamId: number | null, oldPrice: number | null): Promise<Player> {
     // Refund old team if changing teams
     if (oldTeamId && oldTeamId !== newTeamId && oldPrice) {

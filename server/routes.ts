@@ -5,6 +5,7 @@ import { setupAuth } from "./auth";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { WS_EVENTS, type AuctionState } from "@shared/schema";
+import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 
 // In-memory auction state
 let auctionState: AuctionState = {
@@ -94,6 +95,9 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
   // Setup Auth (Passport)
   setupAuth(app);
 
+  // Setup Object Storage routes
+  registerObjectStorageRoutes(app);
+
   // === API Routes ===
   
   app.get(api.players.list.path, async (_req, res) => {
@@ -110,6 +114,25 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
     const player = await storage.getPlayer(Number(req.params.id));
     if (!player) return res.status(404).json({ message: "Player not found" });
     res.json(player);
+  });
+
+  // Admin: Update player image
+  app.patch('/api/players/:id/image', async (req, res) => {
+    if (!req.isAuthenticated() || !(req.user as any)?.isAdmin) {
+      return res.status(403).json({ message: "Admin access required" });
+    }
+    const playerId = Number(req.params.id);
+    const { imageUrl } = req.body;
+    
+    const player = await storage.getPlayer(playerId);
+    if (!player) return res.status(404).json({ message: "Player not found" });
+    
+    const updated = await storage.updatePlayerImage(playerId, imageUrl);
+    
+    // Broadcast refresh to update all clients
+    broadcast(wss, 'REFRESH_DATA', {});
+    
+    res.json(updated);
   });
 
   // Admin: Update sold player details (price and team)

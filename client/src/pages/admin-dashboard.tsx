@@ -6,9 +6,9 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { PlayerCard } from "@/components/player-card";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useLocation } from "wouter";
-import { Play, Pause, Gavel, SkipForward, LogOut, RotateCcw, Edit2, Check, X, Shield, Bell, AlertTriangle, UserPlus } from "lucide-react";
+import { Play, Pause, Gavel, SkipForward, LogOut, RotateCcw, Edit2, Check, X, Shield, Bell, AlertTriangle, UserPlus, Upload, Image } from "lucide-react";
 import { Player } from "@shared/schema";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -33,6 +33,10 @@ export default function AdminDashboard() {
   const [vcCaptainId, setVcCaptainId] = useState<string>("");
   const [assignRole, setAssignRole] = useState<string>("vice-captain");
   const [assignPrice, setAssignPrice] = useState<string>("");
+  
+  // Image upload state
+  const [uploadingPlayerId, setUploadingPlayerId] = useState<number | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const formatCurrency = (amount: number) => {
     return `₹${amount.toLocaleString('en-IN')}`;
@@ -135,6 +139,78 @@ export default function AdminDashboard() {
     setEditTeamId("");
   };
 
+  // Image upload mutation
+  const updatePlayerImage = useMutation({
+    mutationFn: async ({ playerId, imageUrl }: { playerId: number, imageUrl: string }) => {
+      return await apiRequest('PATCH', `/api/players/${playerId}/image`, { imageUrl });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/players'] });
+      setUploadingPlayerId(null);
+      toast({ title: "Image Updated", description: "Player image has been updated" });
+    },
+    onError: (error: any) => {
+      toast({ title: "Error", description: error.message || "Failed to update image", variant: "destructive" });
+      setUploadingPlayerId(null);
+    }
+  });
+
+  const handleImageUpload = async (playerId: number, file: File) => {
+    try {
+      setUploadingPlayerId(playerId);
+      
+      // Step 1: Request presigned URL
+      const urlResponse = await fetch("/api/uploads/request-url", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: file.name,
+          size: file.size,
+          contentType: file.type || "image/jpeg",
+        }),
+      });
+      
+      if (!urlResponse.ok) {
+        throw new Error("Failed to get upload URL");
+      }
+      
+      const { uploadURL, objectPath } = await urlResponse.json();
+      
+      // Step 2: Upload file directly to presigned URL
+      const uploadResponse = await fetch(uploadURL, {
+        method: "PUT",
+        body: file,
+        headers: { "Content-Type": file.type || "image/jpeg" },
+      });
+      
+      if (!uploadResponse.ok) {
+        throw new Error("Failed to upload file");
+      }
+      
+      // Step 3: Update player with new image URL
+      updatePlayerImage.mutate({ playerId, imageUrl: objectPath });
+    } catch (error: any) {
+      toast({ title: "Upload Failed", description: error.message || "Failed to upload image", variant: "destructive" });
+      setUploadingPlayerId(null);
+    }
+  };
+
+  const triggerFileUpload = (playerId: number) => {
+    setUploadingPlayerId(playerId);
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && uploadingPlayerId) {
+      handleImageUpload(uploadingPlayerId, file);
+    }
+    // Reset file input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
   if (!user || !user.isAdmin) {
     setLocation("/login");
     return null;
@@ -167,6 +243,16 @@ export default function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-background text-foreground flex flex-col">
+      {/* Hidden file input for image uploads */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        className="hidden"
+        data-testid="input-file-upload"
+      />
+      
       {/* Header */}
       <header className="h-16 border-b border-white/10 flex items-center justify-between px-6 bg-secondary/20 backdrop-blur-md sticky top-0 z-50">
         <div className="flex items-center gap-4">
@@ -483,6 +569,52 @@ export default function AdminDashboard() {
                     <UserPlus className="w-4 h-4 mr-2" />
                     {(assignViceCaptain.isPending || assignPlayer.isPending) ? "Assigning..." : assignRole === "vice-captain" ? "Assign as Vice Captain" : "Assign as Player"}
                   </ShinyButton>
+                </div>
+              </div>
+
+              {/* Player Images Management */}
+              <div className="pt-4 border-t border-white/10">
+                <div className="space-y-3 p-4 rounded-lg bg-black/20 border border-white/5">
+                  <label className="text-xs font-bold uppercase text-muted-foreground flex items-center gap-2">
+                    <Image className="w-3 h-3" /> Upload Player Images
+                  </label>
+                  <p className="text-[10px] text-muted-foreground">Select a player and upload their photo</p>
+                  <div className="max-h-48 overflow-y-auto space-y-1">
+                    {players?.map((p) => (
+                      <div 
+                        key={p.id} 
+                        className="flex items-center justify-between bg-white/5 rounded px-2 py-1.5 border border-white/5"
+                      >
+                        <div className="flex items-center gap-2 flex-1 min-w-0">
+                          <div className="w-8 h-8 rounded overflow-hidden bg-slate-800 shrink-0">
+                            {p.imageUrl ? (
+                              <img src={p.imageUrl} className="w-full h-full object-cover" alt={p.name} />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">?</div>
+                            )}
+                          </div>
+                          <span className="text-sm text-white truncate">{p.name}</span>
+                        </div>
+                        <ShinyButton
+                          size="sm"
+                          variant="outline"
+                          className="shrink-0 text-xs"
+                          onClick={() => triggerFileUpload(p.id)}
+                          disabled={uploadingPlayerId === p.id}
+                          data-testid={`button-upload-image-${p.id}`}
+                        >
+                          {uploadingPlayerId === p.id ? (
+                            "Uploading..."
+                          ) : (
+                            <>
+                              <Upload className="w-3 h-3 mr-1" />
+                              {p.imageUrl ? "Change" : "Upload"}
+                            </>
+                          )}
+                        </ShinyButton>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 
