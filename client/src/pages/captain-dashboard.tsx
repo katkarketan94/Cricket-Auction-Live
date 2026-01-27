@@ -447,7 +447,7 @@ export default function CaptainDashboard() {
               </div>
 
               {/* Bottom Section: Bid Controls */}
-              <div className="pt-4 border-t border-white/10">
+              <div className="pt-4 border-t border-white/10 text-[18px]">
                 {/* Amount Selector Row */}
                 <div className="flex items-center gap-3 mb-3">
                   <ShinyButton 
