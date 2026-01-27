@@ -245,7 +245,7 @@ export default function CaptainDashboard() {
                       {player.soldPrice === null && <span className="text-purple-400">(VC) </span>}
                       {player.name}
                     </span>
-                    <span className="text-xs font-display text-emerald-400 shrink-0" data-testid={`text-player-price-${player.id}`}>
+                    <span className="font-display text-emerald-400 shrink-0 text-[18px]" data-testid={`text-player-price-${player.id}`}>
                       {player.soldPrice === null ? <span className="text-purple-400">Vice Captain</span> : formatCurrency(player.soldPrice)}
                     </span>
                   </div>
