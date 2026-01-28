@@ -470,8 +470,8 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               let discountApplied = false;
               let discountRefund = 0;
               if (winner && winner.hasDiscount) {
-                // Calculate 50% discount refund (not applied to player price)
-                discountRefund = Math.floor(soldPrice / 2);
+                // Fixed ₹20,000 refund (not applied to player price)
+                discountRefund = 20000;
                 discountApplied = true;
                 // Remove the discount token (it's been used)
                 await storage.clearDiscountShocker(winnerId);
