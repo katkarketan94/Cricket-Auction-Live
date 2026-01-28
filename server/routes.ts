@@ -465,29 +465,31 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
               let soldPrice = auctionState.currentBid;
               const winnerId = auctionState.currentBidderId;
               
-              // Check if winner has discount shocker - apply it BEFORE deducting
+              // Check if winner has discount shocker
               const winner = await storage.getUser(winnerId);
               let discountApplied = false;
+              let discountRefund = 0;
               if (winner && winner.hasDiscount) {
-                // Apply ₹20,000 discount
-                soldPrice = Math.max(soldPrice - 20000, 0);
+                // Calculate 50% discount refund (not applied to player price)
+                discountRefund = Math.floor(soldPrice / 2);
                 discountApplied = true;
                 // Remove the discount token (it's been used)
                 await storage.clearDiscountShocker(winnerId);
                 broadcast(wss, 'DISCOUNT_APPLIED', { 
                   captainId: winnerId, 
-                  originalPrice: auctionState.currentBid,
-                  discountedPrice: soldPrice,
+                  originalPrice: soldPrice,
+                  refundAmount: discountRefund,
                   playerName: soldPlayer.name
                 });
               }
               
-              // 1. Deduct money from winner (with potential discount applied)
+              // 1. Deduct full price from winner, then add back discount refund if applicable
               if (winner) {
-                await storage.updateUserPurse(winner.id, winner.purse - soldPrice);
+                const newPurse = winner.purse - soldPrice + discountRefund;
+                await storage.updateUserPurse(winner.id, newPurse);
               }
 
-              // 2. Mark player sold (with discounted price if applicable)
+              // 2. Mark player sold at FULL price (discount doesn't affect recorded price)
               await storage.updatePlayerStatus(soldPlayer.id, 'sold', soldPrice, winnerId);
               
               // 3. Check for Shocker and grant to winner
