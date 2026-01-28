@@ -17,9 +17,9 @@ export const users = pgTable("users", {
   // Power: STOP - can block a rival captain from bidding
   stopUsed: boolean("stop_used").default(false).notNull(),
   blockedForPlayerId: integer("blocked_for_player_id"),
-  // Shocker: FAKE BID - one fake bid that doesn't reduce purse
+  // Shocker: FAKE BID - two fake bids that don't reduce purse
   hasFakeBid: boolean("has_fake_bid").default(false).notNull(),
-  fakeBidUsed: boolean("fake_bid_used").default(false).notNull(),
+  fakeBidCount: integer("fake_bid_count").default(0).notNull(),
   // Shocker: SEALED BID - hidden max bid
   hasSealedBid: boolean("has_sealed_bid").default(false).notNull(),
   sealedBidUsed: boolean("sealed_bid_used").default(false).notNull(),

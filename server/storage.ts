@@ -181,7 +181,7 @@ export class DatabaseStorage implements IStorage {
       stopUsed: false,
       blockedForPlayerId: null,
       hasFakeBid: false,
-      fakeBidUsed: false,
+      fakeBidCount: 0,
       hasSealedBid: false,
       sealedBidUsed: false,
       sealedBidAmount: null,
@@ -251,8 +251,11 @@ export class DatabaseStorage implements IStorage {
   }
 
   async useFakeBid(userId: number): Promise<User> {
+    // Increment fake bid count (max 2 uses)
+    const currentUser = await this.getUser(userId);
+    const newCount = (currentUser?.fakeBidCount || 0) + 1;
     const [user] = await db.update(users)
-      .set({ fakeBidUsed: true })
+      .set({ fakeBidCount: newCount })
       .where(eq(users.id, userId))
       .returning();
     return user;

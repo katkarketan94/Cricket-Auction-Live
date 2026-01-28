@@ -353,7 +353,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           if (amount <= auctionState.currentBid) return;
           
           const bidder = await storage.getUser(bidderId);
-          if (!bidder || !bidder.hasFakeBid || bidder.fakeBidUsed) return;
+          if (!bidder || !bidder.hasFakeBid || bidder.fakeBidCount >= 2) return;
           
           // Track second-highest bid (before updating current bid)
           if (auctionState.currentBidderId && auctionState.currentBidderId !== bidderId) {
