@@ -36,7 +36,7 @@ let auctionState: AuctionState = {
 
 // DEBUG MODE: Auto-cycle through players for testing
 let DEBUG_AUTO_ADVANCE = false;
-const DEBUG_TIMER_SECONDS = 30;
+const DEBUG_TIMER_SECONDS = 60;
 
 // Broadcast helper
 function broadcast(wss: WebSocketServer, type: string, payload: any) {
@@ -317,7 +317,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           // Update State
           auctionState.currentBid = amount;
           auctionState.currentBidderId = bidderId;
-          auctionState.timer = 15; // Reset timer to 15s on new bid (Broadcast style)
+          auctionState.timer = 40; // Reset timer to 40s on new bid (Broadcast style)
           
           // Clear fake bid flag if someone else bids over the fake bid
           if (auctionState.fakeBidActive && auctionState.fakeBidCaptainId !== bidderId) {
@@ -367,7 +367,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           // Update state - bid appears normal to others
           auctionState.currentBid = amount;
           auctionState.currentBidderId = bidderId;
-          auctionState.timer = 15;
+          auctionState.timer = 40;
           auctionState.fakeBidActive = true;
           auctionState.fakeBidCaptainId = bidderId;
           auctionState.adminNotification = `FAKE BID by ${bidder.teamName || bidder.username}!`;
