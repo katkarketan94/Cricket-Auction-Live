@@ -70,7 +70,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllPlayers(): Promise<Player[]> {
-    return await db.select().from(players).orderBy(players.id);
+    // Order by auctionOrder first (nulls last), then by id as fallback
+    return await db.select().from(players).orderBy(players.auctionOrder, players.id);
   }
 
   async createPlayer(player: InsertPlayer): Promise<Player> {
