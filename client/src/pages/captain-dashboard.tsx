@@ -408,7 +408,7 @@ export default function CaptainDashboard() {
                 {/* Large Player Image */}
                 <div className="w-48 h-48 shrink-0 rounded-xl overflow-hidden border-2 border-white/10 bg-black shadow-xl relative">
                   {activePlayer.imageUrl ? (
-                    <img src={activePlayer.imageUrl} className="w-full h-full object-cover" alt={activePlayer.name} />
+                    <img src={activePlayer.imageUrl} className="w-full h-full object-cover object-top" alt={activePlayer.name} />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center text-5xl font-display bg-slate-800">{activePlayer.name.charAt(0)}</div>
                   )}

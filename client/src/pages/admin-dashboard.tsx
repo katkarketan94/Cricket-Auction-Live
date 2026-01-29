@@ -588,7 +588,7 @@ export default function AdminDashboard() {
                         <div className="flex items-center gap-2 flex-1 min-w-0">
                           <div className="w-8 h-8 rounded overflow-hidden bg-slate-800 shrink-0">
                             {p.imageUrl ? (
-                              <img src={p.imageUrl} className="w-full h-full object-cover" alt={p.name} />
+                              <img src={p.imageUrl} className="w-full h-full object-cover object-top" alt={p.name} />
                             ) : (
                               <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">?</div>
                             )}

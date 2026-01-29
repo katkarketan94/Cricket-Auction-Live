@@ -63,7 +63,7 @@ export function PlayerCard({ player, currentBid, currentBidder, isSold }: Player
                 <div className="absolute -inset-1 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-lg blur opacity-30"></div>
                 <div className="relative w-full h-64 md:h-72 rounded-lg overflow-hidden border-4 border-cyan-500/50 bg-slate-800 shadow-2xl">
                   {player.imageUrl ? (
-                    <img src={player.imageUrl} alt={player.name} className="w-full h-full object-cover" />
+                    <img src={player.imageUrl} alt={player.name} className="w-full h-full object-cover object-top" />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center bg-slate-800 text-slate-600 font-display text-6xl">
                       {player.name.charAt(0)}
