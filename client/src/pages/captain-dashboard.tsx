@@ -380,8 +380,8 @@ export default function CaptainDashboard() {
             
             {/* Shocker Tokens */}
             <div className="mt-2 flex flex-wrap gap-1">
-              {myTeam?.hasFakeBid && !myTeam?.fakeBidUsed && (
-                <span className="bg-amber-500/20 text-amber-400 text-sm px-2 py-1 rounded-full uppercase font-bold border border-amber-500/30">Fake Bid</span>
+              {myTeam?.hasFakeBid && (myTeam?.fakeBidCount || 0) < 2 && (
+                <span className="bg-amber-500/20 text-amber-400 text-sm px-2 py-1 rounded-full uppercase font-bold border border-amber-500/30">Fake Bid ({2 - (myTeam?.fakeBidCount || 0)} left)</span>
               )}
               {myTeam?.hasSealedBid && !myTeam?.sealedBidUsed && (
                 <span className="bg-blue-500/20 text-blue-400 text-sm px-2 py-1 rounded-full uppercase font-bold border border-blue-500/30">Sealed</span>
@@ -530,19 +530,19 @@ export default function CaptainDashboard() {
                   <ShinyButton 
                     size="lg"
                     className={`w-full h-12 text-lg font-display font-bold tracking-widest uppercase mt-3 ${
-                      !(myTeam?.hasFakeBid && !myTeam?.fakeBidUsed) ? 'opacity-40' : ''
+                      !(myTeam?.hasFakeBid && (myTeam?.fakeBidCount || 0) < 2) ? 'opacity-40' : ''
                     }`}
                     variant="outline"
-                    disabled={!(myTeam?.hasFakeBid && !myTeam?.fakeBidUsed) || !canAfford || !isValidBid || isMyBid}
+                    disabled={!(myTeam?.hasFakeBid && (myTeam?.fakeBidCount || 0) < 2) || !canAfford || !isValidBid || isMyBid}
                     onClick={() => {
-                      if (user && myTeam?.hasFakeBid && !myTeam?.fakeBidUsed) {
+                      if (user && myTeam?.hasFakeBid && (myTeam?.fakeBidCount || 0) < 2) {
                         sendFakeBid(bidAmount, user.id);
                       }
                     }}
                     data-testid="button-fake-bid"
                   >
-                    <span className={`flex items-center gap-2 ${myTeam?.hasFakeBid && !myTeam?.fakeBidUsed ? 'text-amber-400' : 'text-muted-foreground'}`}>
-                      🎭 FAKE BID {myTeam?.hasFakeBid && !myTeam?.fakeBidUsed ? formatCurrency(bidAmount) : '(No Token)'}
+                    <span className={`flex items-center gap-2 ${myTeam?.hasFakeBid && (myTeam?.fakeBidCount || 0) < 2 ? 'text-amber-400' : 'text-muted-foreground'}`}>
+                      🎭 FAKE BID {myTeam?.hasFakeBid && (myTeam?.fakeBidCount || 0) < 2 ? `${formatCurrency(bidAmount)} (${2 - (myTeam?.fakeBidCount || 0)} left)` : '(Used)'}
                     </span>
                   </ShinyButton>
                 )}
