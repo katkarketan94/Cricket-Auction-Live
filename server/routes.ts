@@ -36,7 +36,8 @@ let auctionState: AuctionState = {
 
 // DEBUG MODE: Auto-cycle through players for testing
 let DEBUG_AUTO_ADVANCE = false;
-const DEBUG_TIMER_SECONDS = 60;
+let INITIAL_TIMER_SECONDS = 60;
+let POST_BID_TIMER_SECONDS = 40;
 
 // Broadcast helper
 function broadcast(wss: WebSocketServer, type: string, payload: any) {
@@ -59,7 +60,7 @@ async function autoStartNextPlayer(wss: WebSocketServer) {
       activePlayer: nextPlayer,
       currentBid: 0,
       currentBidderId: null,
-      timer: DEBUG_TIMER_SECONDS,
+      timer: INITIAL_TIMER_SECONDS,
       isPaused: false,
       playersSoldCount: auctionState.playersSoldCount,
       blockedCaptainId: null,
@@ -317,7 +318,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           // Update State
           auctionState.currentBid = amount;
           auctionState.currentBidderId = bidderId;
-          auctionState.timer = 40; // Reset timer to 40s on new bid (Broadcast style)
+          auctionState.timer = POST_BID_TIMER_SECONDS; // Reset timer on new bid (Broadcast style)
           
           // Clear fake bid flag if someone else bids over the fake bid
           if (auctionState.fakeBidActive && auctionState.fakeBidCaptainId !== bidderId) {
@@ -367,7 +368,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
           // Update state - bid appears normal to others
           auctionState.currentBid = amount;
           auctionState.currentBidderId = bidderId;
-          auctionState.timer = 40;
+          auctionState.timer = POST_BID_TIMER_SECONDS;
           auctionState.fakeBidActive = true;
           auctionState.fakeBidCaptainId = bidderId;
           auctionState.adminNotification = `FAKE BID by ${bidder.teamName || bidder.username}!`;
@@ -410,7 +411,21 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
         if (message.type === WS_EVENTS.ADMIN_ACTION) {
           const { action, playerId } = message.payload;
 
-          if (action === 'START_PLAYER') {
+          if (action === 'SET_TIMERS') {
+            const { initialTimer, postBidTimer } = message.payload;
+            if (initialTimer && typeof initialTimer === 'number' && initialTimer >= 10 && initialTimer <= 120) {
+              INITIAL_TIMER_SECONDS = initialTimer;
+            }
+            if (postBidTimer && typeof postBidTimer === 'number' && postBidTimer >= 10 && postBidTimer <= 120) {
+              POST_BID_TIMER_SECONDS = postBidTimer;
+            }
+            console.log(`[ADMIN] Timers updated: Initial=${INITIAL_TIMER_SECONDS}s, PostBid=${POST_BID_TIMER_SECONDS}s`);
+            broadcast(wss, 'TIMER_SETTINGS', { initialTimer: INITIAL_TIMER_SECONDS, postBidTimer: POST_BID_TIMER_SECONDS });
+          }
+          else if (action === 'GET_TIMER_SETTINGS') {
+            ws.send(JSON.stringify({ type: 'TIMER_SETTINGS', payload: { initialTimer: INITIAL_TIMER_SECONDS, postBidTimer: POST_BID_TIMER_SECONDS } }));
+          }
+          else if (action === 'START_PLAYER') {
             // Block starting next auction if relief is pending
             if (auctionState.reliefPendingCaptainId) {
               console.log(`[BLOCKED] Cannot start auction - ${auctionState.reliefPendingCaptainName} must relieve a player first`);
@@ -427,7 +442,7 @@ export async function registerRoutes(httpServer: Server, app: Express): Promise<
                 activePlayer: player,
                 currentBid: 0,
                 currentBidderId: null,
-                timer: DEBUG_TIMER_SECONDS,
+                timer: INITIAL_TIMER_SECONDS,
                 isPaused: false,
                 playersSoldCount: auctionState.playersSoldCount,
                 blockedCaptainId: null,

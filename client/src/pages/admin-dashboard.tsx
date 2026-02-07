@@ -17,7 +17,7 @@ import { useToast } from "@/hooks/use-toast";
 export default function AdminDashboard() {
   const { user, logout } = useAuth();
   const [, setLocation] = useLocation();
-  const { auctionState, adminAction, isConnected } = useAuctionSocket();
+  const { auctionState, adminAction, isConnected, timerSettings } = useAuctionSocket();
   const { data: players } = usePlayers();
   const { data: teams } = useTeams();
   const { toast } = useToast();
@@ -38,6 +38,10 @@ export default function AdminDashboard() {
   const [vcCaptainId, setVcCaptainId] = useState<string>("");
   const [assignRole, setAssignRole] = useState<string>("vice-captain");
   const [assignPrice, setAssignPrice] = useState<string>("");
+  
+  // Timer settings state
+  const [editInitialTimer, setEditInitialTimer] = useState<string>("");
+  const [editPostBidTimer, setEditPostBidTimer] = useState<string>("");
   
   // Image upload state
   const [uploadingPlayerId, setUploadingPlayerId] = useState<number | null>(null);
@@ -452,6 +456,67 @@ export default function AdminDashboard() {
                     {auctionState?.playersSoldCount || 0}
                   </div>
                   <div className="text-[10px] uppercase text-muted-foreground">Players Sold</div>
+                </div>
+              </div>
+
+              {/* Timer Settings */}
+              <div className="pt-4 border-t border-white/10">
+                <h4 className="text-xs uppercase text-muted-foreground mb-2 font-bold">Timer Settings</h4>
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="bg-white/5 p-3 rounded">
+                    <div className="text-[10px] uppercase text-muted-foreground mb-1">Initial Timer</div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min={10}
+                        max={120}
+                        value={editInitialTimer || timerSettings.initialTimer}
+                        onChange={(e) => setEditInitialTimer(e.target.value)}
+                        className="h-8 bg-black/30 border-white/20 text-center text-sm w-16"
+                        data-testid="input-initial-timer"
+                      />
+                      <span className="text-xs text-muted-foreground">sec</span>
+                      <ShinyButton
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const val = parseInt(editInitialTimer) || timerSettings.initialTimer;
+                          adminAction('SET_TIMERS', { initialTimer: val, postBidTimer: timerSettings.postBidTimer });
+                          setEditInitialTimer("");
+                        }}
+                        data-testid="button-set-initial-timer"
+                      >
+                        <Check className="w-3 h-3" />
+                      </ShinyButton>
+                    </div>
+                  </div>
+                  <div className="bg-white/5 p-3 rounded">
+                    <div className="text-[10px] uppercase text-muted-foreground mb-1">Post-Bid Timer</div>
+                    <div className="flex items-center gap-2">
+                      <Input
+                        type="number"
+                        min={10}
+                        max={120}
+                        value={editPostBidTimer || timerSettings.postBidTimer}
+                        onChange={(e) => setEditPostBidTimer(e.target.value)}
+                        className="h-8 bg-black/30 border-white/20 text-center text-sm w-16"
+                        data-testid="input-post-bid-timer"
+                      />
+                      <span className="text-xs text-muted-foreground">sec</span>
+                      <ShinyButton
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const val = parseInt(editPostBidTimer) || timerSettings.postBidTimer;
+                          adminAction('SET_TIMERS', { initialTimer: timerSettings.initialTimer, postBidTimer: val });
+                          setEditPostBidTimer("");
+                        }}
+                        data-testid="button-set-post-bid-timer"
+                      >
+                        <Check className="w-3 h-3" />
+                      </ShinyButton>
+                    </div>
+                  </div>
                 </div>
               </div>
 

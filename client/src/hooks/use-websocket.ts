@@ -20,6 +20,7 @@ export function useAuctionSocket() {
   const [auctionState, setAuctionState] = useState<AuctionState | null>(null);
   const [debugMode, setDebugMode] = useState(false);
   const [lastSoldEvent, setLastSoldEvent] = useState<SoldEvent | null>(null);
+  const [timerSettings, setTimerSettings] = useState({ initialTimer: 60, postBidTimer: 40 });
   const socketRef = useRef<WebSocket | null>(null);
   const queryClient = useQueryClient();
   const { toast } = useToast();
@@ -61,7 +62,7 @@ export function useAuctionSocket() {
 
     ws.onopen = () => {
       setIsConnected(true);
-      // console.log("WebSocket connected");
+      ws.send(JSON.stringify({ type: WS_EVENTS.ADMIN_ACTION, payload: { action: 'GET_TIMER_SETTINGS' } }));
     };
 
     ws.onclose = () => {
@@ -104,6 +105,10 @@ export function useAuctionSocket() {
           });
         }
         
+        if (message.type === 'TIMER_SETTINGS') {
+          setTimerSettings(message.payload);
+        }
+
         if (message.type === 'SOLD_ANIMATION') {
           const soldEvent = message.payload as SoldEvent;
           setLastSoldEvent(soldEvent);
@@ -201,6 +206,7 @@ export function useAuctionSocket() {
     auctionState,
     debugMode,
     lastSoldEvent,
+    timerSettings,
     sendBid,
     sendFakeBid,
     sendSealedBid,
