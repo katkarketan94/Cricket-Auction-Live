@@ -6,9 +6,9 @@ import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Input } from "@/components/ui/input";
 import { PlayerCard } from "@/components/player-card";
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useLocation } from "wouter";
-import { Play, Pause, Gavel, SkipForward, LogOut, RotateCcw, Edit2, Check, X, Shield, Bell, AlertTriangle, UserPlus, Upload, Image } from "lucide-react";
+import { Play, Pause, Gavel, SkipForward, LogOut, RotateCcw, Edit2, Check, X, Shield, Bell, AlertTriangle, UserPlus, Upload, Image, Sun, Moon } from "lucide-react";
 import { Player } from "@shared/schema";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -22,6 +22,11 @@ export default function AdminDashboard() {
   const { data: teams } = useTeams();
   const { toast } = useToast();
   const [selectedPlayerId, setSelectedPlayerId] = useState<string>("");
+  const [theme, setTheme] = useState<"dark" | "light">(() => {
+    if (typeof window === "undefined") return "dark";
+    const stored = localStorage.getItem("theme");
+    return stored === "light" ? "light" : "dark";
+  });
   
   // Edit sold player state
   const [editingPlayerId, setEditingPlayerId] = useState<number | null>(null);
@@ -37,6 +42,15 @@ export default function AdminDashboard() {
   // Image upload state
   const [uploadingPlayerId, setUploadingPlayerId] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    localStorage.setItem("theme", theme);
+  }, [theme]);
+
+  const toggleTheme = () => {
+    setTheme((current) => (current === "dark" ? "light" : "dark"));
+  };
 
   const formatCurrency = (amount: number) => {
     return `₹${amount.toLocaleString('en-IN')}`;
@@ -263,6 +277,23 @@ export default function AdminDashboard() {
         </div>
         <div className="flex items-center gap-4">
           <span className="text-sm font-tech text-muted-foreground">Logged in as {user.username}</span>
+          <ShinyButton
+            variant="outline"
+            size="sm"
+            onClick={toggleTheme}
+            data-testid="button-toggle-theme"
+            title={`Switch to ${theme === "dark" ? "light" : "dark"} mode`}
+          >
+            {theme === "dark" ? (
+              <>
+                <Sun className="w-4 h-4 mr-2" /> Light
+              </>
+            ) : (
+              <>
+                <Moon className="w-4 h-4 mr-2" /> Dark
+              </>
+            )}
+          </ShinyButton>
           <ShinyButton variant="outline" size="sm" onClick={() => logout()}>
             <LogOut className="w-4 h-4 mr-2" /> Logout
           </ShinyButton>

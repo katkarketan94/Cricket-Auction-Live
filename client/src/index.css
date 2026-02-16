@@ -5,31 +5,33 @@
 @tailwind utilities;
 
 :root {
-  /* Dark Mode Default Base */
-  --background: 222 47% 11%;
-  --foreground: 210 40% 98%;
+  /* Light theme */
+  --background: 210 40% 98%;
+  --foreground: 222 47% 11%;
 
   /* IPL Blue - Primary */
   --primary: 217 91% 60%;
-  --primary-foreground: 222 47% 11%;
+  --primary-foreground: 210 40% 98%;
 
   /* IPL Gold - Accent */
   --accent: 43 96% 56%;
   --accent-foreground: 222 47% 11%;
 
   /* Secondary / Muted */
-  --secondary: 217 33% 17%;
-  --secondary-foreground: 210 40% 98%;
-  --muted: 217 33% 17%;
-  --muted-foreground: 215 20% 65%;
+  --secondary: 210 40% 96.1%;
+  --secondary-foreground: 222 47% 11%;
+  --muted: 210 40% 96.1%;
+  --muted-foreground: 215.4 16.3% 46.9%;
 
   /* Status Colors */
-  --destructive: 0 62% 30%;
+  --destructive: 0 84.2% 60.2%;
   --destructive-foreground: 210 40% 98%;
   
-  --border: 217 33% 17%;
-  --input: 217 33% 17%;
-  --ring: 212.7 26.8% 83.9%;
+  --border: 214.3 31.8% 91.4%;
+  --input: 214.3 31.8% 91.4%;
+  --ring: 217 91% 60%;
+
+  --app-background-gradient: radial-gradient(circle at 50% 0%, #e2e8f0 0%, #f8fafc 100%);
   
   --radius: 0.5rem;
 
@@ -39,10 +41,26 @@
   --font-body: 'Inter', sans-serif;
 }
 
+.dark {
+  /* Dark theme */
+  --background: 222 47% 11%;
+  --foreground: 210 40% 98%;
+  --primary-foreground: 222 47% 11%;
+  --secondary: 217 33% 17%;
+  --secondary-foreground: 210 40% 98%;
+  --muted: 217 33% 17%;
+  --muted-foreground: 215 20% 65%;
+  --destructive: 0 62% 30%;
+  --border: 217 33% 17%;
+  --input: 217 33% 17%;
+  --ring: 212.7 26.8% 83.9%;
+  --app-background-gradient: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 100%);
+}
+
 @layer base {
   body {
     @apply bg-background text-foreground antialiased font-body;
-    background-image: radial-gradient(circle at 50% 0%, #1e293b 0%, #0f172a 100%);
+    background-image: var(--app-background-gradient);
     min-height: 100vh;
   }
 
